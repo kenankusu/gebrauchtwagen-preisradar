@@ -1,0 +1,11 @@
+# data/ ignorieren, aber die DVC-Zeigerdateien versionieren
+data/**
+!data/**/
+!data/**/*.dvc
+mlruns/
+mlflow.db
+.venv/
+__pycache__/
+*.parquet
+.pytest_cache/
+.ipynb_checkpoints/
