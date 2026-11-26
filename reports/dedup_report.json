@@ -1,0 +1,10 @@
+{
+  "rows_before": 75155,
+  "rows_after": 73347,
+  "removed": 1808,
+  "duplicate_rate": 0.0241,
+  "groups": 68957,
+  "rows_without_zip_before": 48513,
+  "removed_without_zip": 1171,
+  "same_vehicle_key_in_multiple_groups": 2404
+}

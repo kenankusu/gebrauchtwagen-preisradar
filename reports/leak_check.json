@@ -1,0 +1,16 @@
+{
+  "leaky_test": {
+    "mae": 2914.97,
+    "mape": 13.95,
+    "medae": 1547.19
+  },
+  "clean_test": {
+    "mae": 3134.91,
+    "mape": 14.95,
+    "medae": 1596.21
+  },
+  "mae_clean_minus_leaky": 219.94,
+  "leaky_test_rows_with_exact_twin_in_train": 0.0327,
+  "leaky_test_rows_with_group_twin_in_train": 0.1028,
+  "clean_test_rows_with_same_vehicle_in_train_ignoring_zip": 0.0836
+}

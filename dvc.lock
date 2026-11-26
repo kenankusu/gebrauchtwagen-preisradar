@@ -1,0 +1,645 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw/european_used_cars_100k.parquet
+      hash: md5
+      md5: 16466316d0229300226b42d3d47ede13
+      size: 12030222
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/prepare.py
+      hash: md5
+      md5: fad098f2d57294468f9ec210cba0298f
+      size: 2852
+    params:
+      params.yaml:
+        columns:
+          target: price_eur
+          country: seller_country
+          make: make
+          model: model
+          year: first_registration_year
+          mileage: mileage_km
+          power: power_kw
+          fuel: fuel_type
+          transmission: transmission
+          body: body_type
+          equipment: equipment
+          benchmark: price_evaluation
+          zip: seller_zip
+          seller:
+          - seller_name
+          - seller_zip
+          - seller_city
+          identifiers:
+          - id
+          - main_image_url
+          - version
+          text:
+          - make
+          - model
+          - version
+          - fuel_type
+          - transmission
+          - body_type
+          - color
+          - seller_type
+          - seller_name
+          - seller_city
+          - price_evaluation
+        data:
+          raw: data/raw/european_used_cars_100k.parquet
+          expected_rows: 100000
+          expected_cols: 23
+        prepare:
+          country: DE
+          price_min: 500
+          price_max: 200000
+          year_min: 1996
+          year_max: 2026
+          mileage_min: 0
+          mileage_max: 500000
+          power_kw_min: 10
+          make_aliases:
+            SEAT: Seat
+          equipment_broken_markers:
+          - Erstzulassung
+          - Kilometerstand
+          equipment_synonyms:
+            Antiblockiersystem: ABS
+            Alufelgen: Leichtmetallfelgen
+            DAB-Radio: Radio DAB
+            Radio: Tuner/Radio
+            Reifendruckkontrollsystem: Reifendruckkontrolle
+            Start/Stop-Automatik: Start/Stopp-Automatik
+            Elektrische Fensterheber: Elektr. Fensterheber
+            Elektrische Seitenspiegel: Elektr. Seitenspiegel
+            Elektrische Heckklappe: Elektr. Heckklappe
+            Wegfahrsperre: Elektr. Wegfahrsperre
+          fuel_rules:
+          - - ^(2|elektro/benzine?|electro/gasolina|hybrid)$
+            - Hybrid Benzin
+          - - ^(3|elektro/diesel)$
+            - Hybrid Diesel
+          - - plug-in
+            - Plug-in-Hybrid
+          - - hybrid.*diesel
+            - Hybrid Diesel
+          - - hybrid
+            - Hybrid Benzin
+          - - ^l$|lpg|autogas
+            - LPG
+          - - ^c$|cng|erdgas|biogas
+            - CNG
+          - - ^e$|strom|elektro
+            - Elektro
+          - - ^d$|diesel
+            - Diesel
+          - - ^b$|benzin|super
+            - Benzin
+          - - .
+            - Sonstige
+    outs:
+    - path: data/prepared
+      hash: md5
+      md5: 1c30e1058d1cde1bdb3b6af0a4349bf7.dir
+      size: 15150598
+      nfiles: 1
+    - path: reports/prepare_report.json
+      hash: md5
+      md5: 7142cbf74ea0dd0c68683d7e09bc5b44
+      size: 139
+  dedup:
+    cmd: python src/dedup.py
+    deps:
+    - path: data/prepared
+      hash: md5
+      md5: 1c30e1058d1cde1bdb3b6af0a4349bf7.dir
+      size: 15150598
+      nfiles: 1
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/dedup.py
+      hash: md5
+      md5: 24f259c35bcfef16571376bbf50cad9e
+      size: 1856
+    params:
+      params.yaml:
+        columns:
+          target: price_eur
+          country: seller_country
+          make: make
+          model: model
+          year: first_registration_year
+          mileage: mileage_km
+          power: power_kw
+          fuel: fuel_type
+          transmission: transmission
+          body: body_type
+          equipment: equipment
+          benchmark: price_evaluation
+          zip: seller_zip
+          seller:
+          - seller_name
+          - seller_zip
+          - seller_city
+          identifiers:
+          - id
+          - main_image_url
+          - version
+          text:
+          - make
+          - model
+          - version
+          - fuel_type
+          - transmission
+          - body_type
+          - color
+          - seller_type
+          - seller_name
+          - seller_city
+          - price_evaluation
+        dedup:
+          exact_key:
+          - make
+          - model
+          - mileage_km
+          - first_registration_year
+          - price_eur
+          - seller_zip
+          group_key:
+          - make
+          - model
+          - mileage_km
+          - first_registration_year
+          - seller_zip
+          hash_len: 16
+    outs:
+    - path: data/dedup
+      hash: md5
+      md5: 8e37d2c2a57cb5ba67ac1b7dd0055f73.dir
+      size: 8944185
+      nfiles: 1
+    - path: reports/dedup_report.json
+      hash: md5
+      md5: c50931f0e9eb62802d51d9071408d113
+      size: 240
+  split:
+    cmd: python src/split.py
+    deps:
+    - path: data/dedup
+      hash: md5
+      md5: 8e37d2c2a57cb5ba67ac1b7dd0055f73.dir
+      size: 8944185
+      nfiles: 1
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/split.py
+      hash: md5
+      md5: 04fe6b3cf822e325819fd39956e59d92
+      size: 1181
+    params:
+      params.yaml:
+        seed: 42
+        split:
+          train: 0.7
+          calib: 0.15
+          test: 0.15
+    outs:
+    - path: data/split
+      hash: md5
+      md5: ce6004726a9fc7bc6c1b598ab129cbc6.dir
+      size: 9060807
+      nfiles: 3
+    - path: reports/split_report.json
+      hash: md5
+      md5: 996decb5702a80f10464b6349639aecf
+      size: 185
+  features:
+    cmd: python src/features.py
+    deps:
+    - path: data/split
+      hash: md5
+      md5: ce6004726a9fc7bc6c1b598ab129cbc6.dir
+      size: 9060807
+      nfiles: 3
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/features.py
+      hash: md5
+      md5: bdc37bdd77b605d102edfb5fc1f48908
+      size: 2469
+    params:
+      params.yaml:
+        columns:
+          target: price_eur
+          country: seller_country
+          make: make
+          model: model
+          year: first_registration_year
+          mileage: mileage_km
+          power: power_kw
+          fuel: fuel_type
+          transmission: transmission
+          body: body_type
+          equipment: equipment
+          benchmark: price_evaluation
+          zip: seller_zip
+          seller:
+          - seller_name
+          - seller_zip
+          - seller_city
+          identifiers:
+          - id
+          - main_image_url
+          - version
+          text:
+          - make
+          - model
+          - version
+          - fuel_type
+          - transmission
+          - body_type
+          - color
+          - seller_type
+          - seller_name
+          - seller_city
+          - price_evaluation
+        features:
+          reference_year: 2026
+          top_n_equipment: 30
+    outs:
+    - path: data/features
+      hash: md5
+      md5: b50c6b9e28b14324efa3550eace40ce1.dir
+      size: 2940623
+      nfiles: 5
+  train_baseline:
+    cmd: python src/train_baseline.py
+    deps:
+    - path: data/features
+      hash: md5
+      md5: b50c6b9e28b14324efa3550eace40ce1.dir
+      size: 2940623
+      nfiles: 5
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/train_baseline.py
+      hash: md5
+      md5: dca1d49c7ed514c9803a4da698c52423
+      size: 1905
+    params:
+      params.yaml:
+        columns:
+          target: price_eur
+          country: seller_country
+          make: make
+          model: model
+          year: first_registration_year
+          mileage: mileage_km
+          power: power_kw
+          fuel: fuel_type
+          transmission: transmission
+          body: body_type
+          equipment: equipment
+          benchmark: price_evaluation
+          zip: seller_zip
+          seller:
+          - seller_name
+          - seller_zip
+          - seller_city
+          identifiers:
+          - id
+          - main_image_url
+          - version
+          text:
+          - make
+          - model
+          - version
+          - fuel_type
+          - transmission
+          - body_type
+          - color
+          - seller_type
+          - seller_name
+          - seller_city
+          - price_evaluation
+        evaluate:
+          top_makes: 10
+        mlflow:
+          experiment: checkpoint1
+          tracking_dir: mlruns
+        seed: 42
+    outs:
+    - path: models/baseline.json
+      hash: md5
+      md5: 6341ee29d489121c73bce5e2e1cba59e
+      size: 1252748
+    - path: reports/baseline/mae_body_type.csv
+      hash: md5
+      md5: 3ed7e404ee9aa1969b83af7e02681921
+      size: 203
+    - path: reports/baseline/mae_make.csv
+      hash: md5
+      md5: 6a739cd24bbacd53bf9fb9ae7cc27654
+      size: 191
+    - path: reports/baseline/metrics.json
+      hash: md5
+      md5: b366588e77f34163c77556a4bfa27fbb
+      size: 168
+  train_lgbm:
+    cmd: python src/train_lgbm.py
+    deps:
+    - path: data/features
+      hash: md5
+      md5: b50c6b9e28b14324efa3550eace40ce1.dir
+      size: 2940623
+      nfiles: 5
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/train_lgbm.py
+      hash: md5
+      md5: 53f1439d7236c56e7b0ba2647fbe267e
+      size: 1569
+    params:
+      params.yaml:
+        columns:
+          target: price_eur
+          country: seller_country
+          make: make
+          model: model
+          year: first_registration_year
+          mileage: mileage_km
+          power: power_kw
+          fuel: fuel_type
+          transmission: transmission
+          body: body_type
+          equipment: equipment
+          benchmark: price_evaluation
+          zip: seller_zip
+          seller:
+          - seller_name
+          - seller_zip
+          - seller_city
+          identifiers:
+          - id
+          - main_image_url
+          - version
+          text:
+          - make
+          - model
+          - version
+          - fuel_type
+          - transmission
+          - body_type
+          - color
+          - seller_type
+          - seller_name
+          - seller_city
+          - price_evaluation
+        evaluate:
+          top_makes: 10
+        lgbm:
+          n_estimators: 4000
+          learning_rate: 0.05
+          num_leaves: 63
+          min_child_samples: 20
+          subsample: 0.8
+          subsample_freq: 1
+          colsample_bytree: 0.8
+          reg_lambda: 1.0
+          early_stopping_rounds: 100
+          n_jobs: 4
+        mlflow:
+          experiment: checkpoint1
+          tracking_dir: mlruns
+        seed: 42
+        train:
+          target_log: true
+    outs:
+    - path: models/lgbm.joblib
+      hash: md5
+      md5: 5f24b74f2ea1de6e39c439d3047847e9
+      size: 9429337
+    - path: reports/lgbm/mae_body_type.csv
+      hash: md5
+      md5: c1f7d430255ee7e3cbf6f9cdd6a8cd29
+      size: 204
+    - path: reports/lgbm/mae_make.csv
+      hash: md5
+      md5: 5c041c2006e41691f6fceae207c668d2
+      size: 190
+    - path: reports/lgbm/metrics.json
+      hash: md5
+      md5: 08f1b89cd9d30d9fe916e58d0344f103
+      size: 170
+  train_rf:
+    cmd: python src/train_rf.py
+    deps:
+    - path: data/features
+      hash: md5
+      md5: b50c6b9e28b14324efa3550eace40ce1.dir
+      size: 2940623
+      nfiles: 5
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/train_rf.py
+      hash: md5
+      md5: c02739d2fcbfccc263ce2565a3e4acd6
+      size: 1253
+    params:
+      params.yaml:
+        columns:
+          target: price_eur
+          country: seller_country
+          make: make
+          model: model
+          year: first_registration_year
+          mileage: mileage_km
+          power: power_kw
+          fuel: fuel_type
+          transmission: transmission
+          body: body_type
+          equipment: equipment
+          benchmark: price_evaluation
+          zip: seller_zip
+          seller:
+          - seller_name
+          - seller_zip
+          - seller_city
+          identifiers:
+          - id
+          - main_image_url
+          - version
+          text:
+          - make
+          - model
+          - version
+          - fuel_type
+          - transmission
+          - body_type
+          - color
+          - seller_type
+          - seller_name
+          - seller_city
+          - price_evaluation
+        evaluate:
+          top_makes: 10
+        mlflow:
+          experiment: checkpoint1
+          tracking_dir: mlruns
+        rf:
+          n_estimators: 150
+          min_samples_leaf: 2
+          max_features: 0.5
+          max_samples: 0.8
+          n_jobs: 4
+        seed: 42
+        train:
+          target_log: true
+    outs:
+    - path: models/rf.joblib
+      hash: md5
+      md5: b47220b19be94286a070281bdeafb554
+      size: 79916314
+    - path: reports/rf/mae_body_type.csv
+      hash: md5
+      md5: bb6ce56cc5b8da80c3edf50efa87c775
+      size: 202
+    - path: reports/rf/mae_make.csv
+      hash: md5
+      md5: 358e47a4bdd43acafd12ae20b795ed62
+      size: 191
+    - path: reports/rf/metrics.json
+      hash: md5
+      md5: 6c61b85c80aad6109cf45dca2f58bbb8
+      size: 170
+  leak_check:
+    cmd: python src/leak_check.py
+    deps:
+    - path: data/prepared
+      hash: md5
+      md5: 1c30e1058d1cde1bdb3b6af0a4349bf7.dir
+      size: 15150598
+      nfiles: 1
+    - path: data/split
+      hash: md5
+      md5: ce6004726a9fc7bc6c1b598ab129cbc6.dir
+      size: 9060807
+      nfiles: 3
+    - path: reports/lgbm/metrics.json
+      hash: md5
+      md5: 08f1b89cd9d30d9fe916e58d0344f103
+      size: 170
+    - path: src/common.py
+      hash: md5
+      md5: 6553c9ef8915382d48ea4484622dc3b4
+      size: 4746
+    - path: src/features.py
+      hash: md5
+      md5: bdc37bdd77b605d102edfb5fc1f48908
+      size: 2469
+    - path: src/leak_check.py
+      hash: md5
+      md5: 469d43cd6b3c3599c9ece7595b0d04c8
+      size: 2761
+    - path: src/train_lgbm.py
+      hash: md5
+      md5: 53f1439d7236c56e7b0ba2647fbe267e
+      size: 1569
+    params:
+      params.yaml:
+        columns:
+          target: price_eur
+          country: seller_country
+          make: make
+          model: model
+          year: first_registration_year
+          mileage: mileage_km
+          power: power_kw
+          fuel: fuel_type
+          transmission: transmission
+          body: body_type
+          equipment: equipment
+          benchmark: price_evaluation
+          zip: seller_zip
+          seller:
+          - seller_name
+          - seller_zip
+          - seller_city
+          identifiers:
+          - id
+          - main_image_url
+          - version
+          text:
+          - make
+          - model
+          - version
+          - fuel_type
+          - transmission
+          - body_type
+          - color
+          - seller_type
+          - seller_name
+          - seller_city
+          - price_evaluation
+        dedup:
+          exact_key:
+          - make
+          - model
+          - mileage_km
+          - first_registration_year
+          - price_eur
+          - seller_zip
+          group_key:
+          - make
+          - model
+          - mileage_km
+          - first_registration_year
+          - seller_zip
+          hash_len: 16
+        features:
+          reference_year: 2026
+          top_n_equipment: 30
+        lgbm:
+          n_estimators: 4000
+          learning_rate: 0.05
+          num_leaves: 63
+          min_child_samples: 20
+          subsample: 0.8
+          subsample_freq: 1
+          colsample_bytree: 0.8
+          reg_lambda: 1.0
+          early_stopping_rounds: 100
+          n_jobs: 4
+        mlflow:
+          experiment: checkpoint1
+          tracking_dir: mlruns
+        seed: 42
+        split:
+          train: 0.7
+          calib: 0.15
+          test: 0.15
+        train:
+          target_log: true
+    outs:
+    - path: reports/leak_check.json
+      hash: md5
+      md5: 5967cca5823432d027b417173539a2ae
+      size: 397
