@@ -29,7 +29,8 @@ def read_json(path):
 def write_parquet(df: pd.DataFrame, path) -> None:
     path = ROOT / path
     path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(path, index=False)
+    df.to_parquet(path, index=False, lineterminator="
+")
 
 
 def metrics(y_true, y_pred) -> dict:
@@ -108,8 +109,10 @@ def evaluate_and_log(name: str, predict, params: dict, features: list, frames: d
     test = frames["test"]
     err = np.abs(test[target].to_numpy() - preds["test"])
     (ROOT / out).mkdir(parents=True, exist_ok=True)
-    mae_by(test, p["columns"]["make"], err, p["evaluate"]["top_makes"]).to_csv(ROOT / out / "mae_make.csv", index=False)
-    mae_by(test, p["columns"]["body"], err).to_csv(ROOT / out / "mae_body_type.csv", index=False)
+    mae_by(test, p["columns"]["make"], err, p["evaluate"]["top_makes"]).to_csv(ROOT / out / "mae_make.csv", index=False, lineterminator="
+")
+    mae_by(test, p["columns"]["body"], err).to_csv(ROOT / out / "mae_body_type.csv", index=False, lineterminator="
+")
     write_json(f"{out}/metrics.json", result)
     write_json(f"{out}/features.json", features)
 
