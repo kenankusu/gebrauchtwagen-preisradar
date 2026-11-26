@@ -4,9 +4,8 @@ stages:
     deps: [src/prepare.py, src/common.py, data/raw/european_used_cars_100k.parquet]
     params: [data, columns, prepare]
     outs:
-      # enthält noch Verkäuferspalten -> nie ins Remote
-      - data/prepared:
-          push: false
+      # enthält noch Verkäuferspalten -> weder Cache noch Remote
+      - data/prepared: {cache: false}
     metrics:
       - reports/prepare_report.json: {cache: false}
   dedup:

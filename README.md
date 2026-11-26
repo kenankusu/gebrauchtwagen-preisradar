@@ -61,7 +61,7 @@ Auf **Windows on ARM** gibt es nicht für alle Pakete native Wheels, dort x64-Py
 
 | # | Stage | Inhalt | Output |
 |---|-------|--------|--------|
-| 1 | `prepare` | DE-Filter, Plausibilität, Textreparatur, `equipment` vereinheitlichen | `data/prepared` (wird **nicht** ins Remote gepusht) |
+| 1 | `prepare` | DE-Filter, Plausibilität, Textreparatur, `equipment` vereinheitlichen | `data/prepared` (**nicht** gecacht und nicht im Remote) |
 | 2 | `dedup` | exakte Dubletten, `group_id`, Verkäuferdaten löschen | `data/dedup`, `reports/dedup_report.json` |
 | 3 | `split` | `GroupShuffleSplit` nach `group_id`, 70/15/15 | `data/split` |
 | 4 | `features` | abgeleitete Merkmale, Top-30-Ausstattungen (nur aus Train) | `data/features` |
@@ -143,7 +143,7 @@ den PLZ-Schlüssel daher nicht erkannt. Ein Teil davon sind echte verschiedene F
   Unbekannte Marken/Modelle werden zu „fehlend“.
 - **Synonymliste für `equipment`:** Die Portale benennen Gleiches verschieden; sonst würden die One-Hots vor allem das Portal kodieren.
 - **Random Forest:** 150 Bäume, `max_samples` 0,8, 4 Kerne; Kategorien ordinal kodiert.
-- **`data/prepared` mit `push: false`**, damit die Verkäuferspalten nicht ein zweites Mal im Remote landen.
+- **`data/prepared` mit `cache: false`**, damit die Verkäuferspalten nicht in DVC-Cache und Remote landen (`dvc repro` erzeugt es neu).
 - **MLflow-Datei-Store `./mlruns`** wie gewünscht; MLflow 3 verlangt dafür `MLFLOW_ALLOW_FILE_STORE=true` (setzt der Code selbst).
 - **Python 3.12** (erfüllt 3.11+), Versionen über `uv.lock` fixiert.
 - **Keine Stichprobe nötig:** alles läuft auf den vollen Daten.
