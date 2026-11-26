@@ -1,0 +1,107 @@
+seed: 42
+
+data:
+  raw: data/raw/european_used_cars_100k.parquet
+  expected_rows: 100000
+  expected_cols: 23
+
+columns:
+  target: price_eur
+  country: seller_country
+  make: make
+  model: model
+  year: first_registration_year
+  mileage: mileage_km
+  power: power_kw          # power_hp ist redundant (hp = kW * 1,36)
+  fuel: fuel_type
+  transmission: transmission
+  body: body_type
+  equipment: equipment
+  benchmark: price_evaluation   # aus dem Preis abgeleitet -> NIE Feature
+  zip: seller_zip
+  seller: [seller_name, seller_zip, seller_city]
+  # weitere Identifikatoren / Verkäufer-Freitext, werden mit den Verkäuferspalten gelöscht
+  identifiers: [id, main_image_url, version]
+  text: [make, model, version, fuel_type, transmission, body_type, color, seller_type,
+         seller_name, seller_city, price_evaluation]
+
+prepare:
+  country: DE
+  price_min: 500
+  price_max: 200000
+  year_min: 1996           # EDA: davor Oldtimer-/Liebhabermarkt (Medianpreis steigt wieder)
+  year_max: 2026
+  mileage_min: 0
+  mileage_max: 500000      # EDA: darüber 43 DE-Zeilen, v. a. Tippfehler
+  power_kw_min: 10         # darunter (0, 1 kW ...) als fehlend
+  make_aliases: {SEAT: Seat}
+  # equipment-Zeilen mit diesen Einträgen sind Scraping-Fehler (Tabellen-Labels, Händlertext)
+  equipment_broken_markers: [Erstzulassung, Kilometerstand]
+  # gleiche Ausstattung, je Portal anders benannt
+  equipment_synonyms:
+    Antiblockiersystem: ABS
+    Alufelgen: Leichtmetallfelgen
+    DAB-Radio: Radio DAB
+    Radio: Tuner/Radio
+    Reifendruckkontrollsystem: Reifendruckkontrolle
+    Start/Stop-Automatik: Start/Stopp-Automatik
+    Elektrische Fensterheber: Elektr. Fensterheber
+    Elektrische Seitenspiegel: Elektr. Seitenspiegel
+    Elektrische Heckklappe: Elektr. Heckklappe
+    Wegfahrsperre: Elektr. Wegfahrsperre
+  # erste passende Regel gewinnt (Regex, ohne Groß-/Kleinschreibung); Einzelzeichen = AutoScout24-Codes
+  fuel_rules:
+    - ['^(2|elektro/benzine?|electro/gasolina|hybrid)$', Hybrid Benzin]
+    - ['^(3|elektro/diesel)$', Hybrid Diesel]
+    - ['plug-in', Plug-in-Hybrid]
+    - ['hybrid.*diesel', Hybrid Diesel]
+    - ['hybrid', Hybrid Benzin]
+    - ['^l$|lpg|autogas', LPG]
+    - ['^c$|cng|erdgas|biogas', CNG]
+    - ['^e$|strom|elektro', Elektro]
+    - ['^d$|diesel', Diesel]
+    - ['^b$|benzin|super', Benzin]
+    - ['.', Sonstige]
+
+dedup:
+  exact_key: [make, model, mileage_km, first_registration_year, price_eur, seller_zip]
+  group_key: [make, model, mileage_km, first_registration_year, seller_zip]
+  hash_len: 16
+
+split:
+  train: 0.70
+  calib: 0.15
+  test: 0.15
+
+features:
+  reference_year: 2026
+  top_n_equipment: 30
+
+evaluate:
+  top_makes: 10
+
+train:
+  target_log: true         # Preise sind rechtsschief, Fehler wirken relativ
+
+lgbm:
+  n_estimators: 4000
+  learning_rate: 0.05
+  num_leaves: 63
+  min_child_samples: 20
+  subsample: 0.8
+  subsample_freq: 1
+  colsample_bytree: 0.8
+  reg_lambda: 1.0
+  early_stopping_rounds: 100
+  n_jobs: 4
+
+rf:
+  n_estimators: 150
+  min_samples_leaf: 2
+  max_features: 0.5
+  max_samples: 0.8
+  n_jobs: 4
+
+mlflow:
+  experiment: checkpoint1
+  tracking_dir: mlruns

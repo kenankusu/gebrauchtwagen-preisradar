@@ -1,0 +1,72 @@
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps: [src/prepare.py, src/common.py, data/raw/european_used_cars_100k.parquet]
+    params: [data, columns, prepare]
+    outs:
+      # enthält noch Verkäuferspalten -> nie ins Remote
+      - data/prepared:
+          push: false
+    metrics:
+      - reports/prepare_report.json: {cache: false}
+  dedup:
+    cmd: python src/dedup.py
+    deps: [src/dedup.py, src/common.py, data/prepared]
+    params: [columns, dedup]
+    outs: [data/dedup]
+    metrics:
+      - reports/dedup_report.json: {cache: false}
+  split:
+    cmd: python src/split.py
+    deps: [src/split.py, src/common.py, data/dedup]
+    params: [seed, split]
+    outs:
+      - data/split
+      - reports/split_report.json: {cache: false}
+  features:
+    cmd: python src/features.py
+    deps: [src/features.py, src/common.py, data/split]
+    params: [columns, features]
+    outs: [data/features]
+  train_baseline:
+    cmd: python src/train_baseline.py
+    deps: [src/train_baseline.py, src/common.py, data/features]
+    params: [seed, columns, evaluate, mlflow]
+    outs:
+      - models/baseline.json
+      - reports/baseline/mae_make.csv: {cache: false}
+      - reports/baseline/mae_body_type.csv: {cache: false}
+    metrics:
+      - reports/baseline/metrics.json: {cache: false}
+  train_lgbm:
+    cmd: python src/train_lgbm.py
+    deps: [src/train_lgbm.py, src/common.py, data/features]
+    params: [seed, columns, train, lgbm, evaluate, mlflow]
+    outs:
+      - models/lgbm.joblib
+      - reports/lgbm/mae_make.csv: {cache: false}
+      - reports/lgbm/mae_body_type.csv: {cache: false}
+    metrics:
+      - reports/lgbm/metrics.json: {cache: false}
+  train_rf:
+    cmd: python src/train_rf.py
+    deps: [src/train_rf.py, src/common.py, data/features]
+    params: [seed, columns, train, rf, evaluate, mlflow]
+    outs:
+      - models/rf.joblib
+      - reports/rf/mae_make.csv: {cache: false}
+      - reports/rf/mae_body_type.csv: {cache: false}
+    metrics:
+      - reports/rf/metrics.json: {cache: false}
+  leak_check:
+    cmd: python src/leak_check.py
+    deps:
+      - src/leak_check.py
+      - src/train_lgbm.py
+      - src/features.py
+      - src/common.py
+      - data/prepared
+      - reports/lgbm/metrics.json
+    params: [seed, columns, split, dedup, features, train, lgbm, mlflow]
+    outs:
+      - reports/leak_check.json: {cache: false}
