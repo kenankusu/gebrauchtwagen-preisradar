@@ -1,0 +1,5 @@
+outs:
+- md5: 16466316d0229300226b42d3d47ede13
+  size: 12030222
+  hash: md5
+  path: european_used_cars_100k.parquet
