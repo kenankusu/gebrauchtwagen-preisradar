@@ -29,8 +29,7 @@ def read_json(path):
 def write_parquet(df: pd.DataFrame, path) -> None:
     path = ROOT / path
     path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(path, index=False, lineterminator="
-")
+    df.to_parquet(path, index=False)
 
 
 def metrics(y_true, y_pred) -> dict:
