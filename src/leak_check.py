@@ -27,6 +27,11 @@ def main():
     clean = read_json("reports/lgbm/metrics.json")["test"]
     exact_key = params["dedup"]["exact_key"]
     group_key = params["dedup"]["group_key"]
+    # Restrisiko im sauberen Split: gleiches Fahrzeug (ohne PLZ) in Train und Test
+    vehicle_key = [c for c in group_key if c != params["columns"]["zip"]]
+    split_dir = ROOT / "data/split"
+    clean_train = pd.read_parquet(split_dir / "train.parquet", columns=vehicle_key).set_index(vehicle_key)
+    clean_test = pd.read_parquet(split_dir / "test.parquet", columns=vehicle_key).set_index(vehicle_key)
     result = {
         "leaky_test": leaky,
         "clean_test": clean,
@@ -36,6 +41,8 @@ def main():
             test.set_index(exact_key).index.isin(train.set_index(exact_key).index).mean()), 4),
         "leaky_test_rows_with_group_twin_in_train": round(float(
             test.set_index(group_key).index.isin(train.set_index(group_key).index).mean()), 4),
+        "clean_test_rows_with_same_vehicle_in_train_ignoring_zip": round(float(
+            clean_test.index.isin(clean_train.index).mean()), 4),
     }
     write_json("reports/leak_check.json", result)
     with start_run("leak_check_lgbm") as run:

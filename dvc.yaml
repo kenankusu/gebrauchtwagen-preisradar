@@ -66,6 +66,7 @@ stages:
       - src/features.py
       - src/common.py
       - data/prepared
+      - data/split
       - reports/lgbm/metrics.json
     params: [seed, columns, split, dedup, features, train, lgbm, mlflow]
     outs:

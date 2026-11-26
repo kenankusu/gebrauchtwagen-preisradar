@@ -17,7 +17,7 @@ def fit_lgbm(frames: dict, features: list, params: dict):
                               force_col_wise=True, verbosity=-1)
     model.fit(
         frames["train"][features], fwd(frames["train"][target]),
-        eval_set=[(frames["calib"][features], fwd(frames["calib"][target]))],
+        eval_X=frames["calib"][features], eval_y=fwd(frames["calib"][target]),
         eval_metric="l1",
         callbacks=[lgb.early_stopping(stop, first_metric_only=True, verbose=False)],
     )

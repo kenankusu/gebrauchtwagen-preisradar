@@ -63,9 +63,9 @@ def test_equipment_and_fuel_cleaning():
 
 def test_dedup_unique_keys_and_no_seller_columns():
     df = prepare(raw_frame(), PARAMS)[0]
+    df.loc[df.index[-1], "model"] = np.nan  # fehlendes Modell darf group_id nicht brechen
     twin = df.iloc[[0]].assign(price_eur=12345.0)  # gleicher Wagen, anderer Preis
     df = pd.concat([df, df.iloc[:20], twin], ignore_index=True)
-    df.loc[df.index[-3:], "model"] = np.nan  # fehlendes Modell darf group_id nicht brechen
     out, report = dedup(df, PARAMS)
     assert report["removed"] >= 20
     assert not set(SELLER) & set(out.columns)
