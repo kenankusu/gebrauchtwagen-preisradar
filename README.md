@@ -97,9 +97,9 @@ Zielgröße `price_eur`. Modellwahl und Early Stopping nur über Train und Kalib
 
 | Modell | Test MAE (€) | Test MAPE (%) | Test MedAE (€) | Kalib. MAE (€) | MLflow-Run-ID |
 |--------|-------------:|--------------:|---------------:|---------------:|---------------|
-| Baseline | 5 026,78 | 30,18 | 2 630,50 | 4 863,37 | `fa53308314a44aabb36463c9852a0d9d` |
-| Random Forest | 3 856,77 | 17,89 | 1 813,77 | 3 713,98 | `a339014186ff41ed81deef50d6e31ca8` |
-| LightGBM | **3 134,91** | **14,95** | **1 596,21** | 3 045,31 | `377b7cbcaded4855927732efcd4f1f71` |
+| Baseline | 5 026,78 | 30,18 | 2 630,50 | 4 863,37 | `03340da6708643228210420918ab488f` |
+| Random Forest | 3 856,77 | 17,89 | 1 813,77 | 3 713,98 | `0880a5d9c09d4a7caee610a954e0770d` |
+| LightGBM | **3 134,91** | **14,95** | **1 596,21** | 3 045,31 | `cacf2c8d35e34f7e94b38105e61c1a22` |
 
 LightGBM senkt die MAE gegenüber der Baseline um rund 38 %. Fehler je Marke und Karosserieform:
 `reports/<modell>/mae_make.csv` und `mae_body_type.csv`.
