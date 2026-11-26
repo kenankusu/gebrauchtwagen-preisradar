@@ -65,12 +65,15 @@ def test_dedup_unique_keys_and_no_seller_columns():
     df = prepare(raw_frame(), PARAMS)[0]
     twin = df.iloc[[0]].assign(price_eur=12345.0)  # gleicher Wagen, anderer Preis
     df = pd.concat([df, df.iloc[:20], twin], ignore_index=True)
+    df.loc[df.index[-3:], "model"] = np.nan  # fehlendes Modell darf group_id nicht brechen
     out, report = dedup(df, PARAMS)
     assert report["removed"] >= 20
     assert not set(SELLER) & set(out.columns)
     assert len(out) == len(df.drop_duplicates(PARAMS["dedup"]["exact_key"]))
+    assert out.group_id.str.len().eq(PARAMS["dedup"]["hash_len"]).all()
     # Preis-Zwilling bleibt erhalten, teilt aber die group_id
-    assert out.loc[out.price_eur == 12345.0, "group_id"].iloc[0] == out.group_id.iloc[0]
+    both, _ = dedup(pd.concat([df.iloc[[0]], twin]), PARAMS)
+    assert len(both) == 2 and both.group_id.nunique() == 1
 
 
 def test_split_disjoint_grouped_and_shares():

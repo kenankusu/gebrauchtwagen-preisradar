@@ -7,7 +7,7 @@ from common import ROOT, load_params, write_json, write_parquet
 
 
 def group_ids(df: pd.DataFrame, key: list, length: int) -> list:
-    parts = df[key].astype(str).agg("|".join, axis=1)
+    parts = df[key].astype(object).fillna("").astype(str).agg("|".join, axis=1)  # pandas 3: astype(str) behält NaN
     return [hashlib.sha1(s.encode("utf-8")).hexdigest()[:length] for s in parts]
 
 
