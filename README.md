@@ -1,6 +1,6 @@
 # Gebrauchtwagen-Preisradar
 
-Capstone im Fach „Angewandte KI & KI-Engineering“ (PHWT, WS 2026/27), **Gruppe 2:** Kenan Kusu, Jakob Czolbe, Artur Hein, Dominik Mioska.
+Capstone Projekt WINF23, **Gruppe 2:** Kenan Kusu, Jakob Czolbe, Artur Hein, Dominik Mioska.
 
 **Ziel:** Den Marktpreis deutscher Gebrauchtwagen-Inserate schätzen und die Über- bzw. Unterbewertung melden
 („Ist dieses Angebot fair?“). Stand: **Checkpoint 1** (versionierte Daten, reproduzierbare Pipeline, Baseline,
