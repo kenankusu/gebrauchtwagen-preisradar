@@ -25,13 +25,10 @@ Voraussetzung: [uv](https://docs.astral.sh/uv/). Alle Befehle im Repo-Ordner.
 uv sync
 ```
 
-Daten holen: entweder aus dem DVC-Remote (liegt als Ordner `../dvc-remote` neben dem Repo) …
-
-```powershell
-uv run dvc pull
-```
-
-… oder, ohne diesen Ordner, direkt von Kaggle:
+**Standardweg (ohne Konto, für Team und Dozent):** Rohdaten öffentlich von Kaggle laden, dann alles neu berechnen.
+DVC prüft dabei den Hash der Rohdaten gegen `data/raw/*.dvc`, alle arbeiten also mit exakt derselben Datei.
+Weil der Seed fest ist, kommen dieselben Modelle und Metriken heraus (am 9.12.2026 in einem frischen Klon geprüft:
+Hash und alle Metriken identisch).
 
 ```powershell
 uv run python src/download.py
@@ -40,6 +37,10 @@ uv run python src/download.py
 ```powershell
 uv run dvc repro
 ```
+
+Ein `uv run dvc pull` funktioniert nur auf dem Rechner, auf dem das lokale DVC-Remote liegt (Ordner `dvc-remote`
+zwei Ebenen über `.dvc/`). Ein gemeinsames Remote gibt es nicht, deshalb ist der Download-Weg der Standard.
+Meldet `dvc repro`, dass sich `data/raw` geändert hat, hat Kaggle die Datei verändert, dann bitte melden.
 
 ```powershell
 $env:MLFLOW_ALLOW_FILE_STORE="true"; uv run mlflow ui --backend-store-uri ./mlruns
@@ -53,7 +54,8 @@ uv run pytest
 uv run dvc metrics show
 ```
 
-Hinweise: `dvc repro` braucht hier gut 1,5 Minuten. `mlruns/` ist lokal; nach eigenem `dvc repro` entstehen eigene Run-IDs.
+Hinweise: Im frischen Klon dauerten `uv sync` etwa 15 s, der Download etwa 25 s und `dvc repro` etwa 4,5 Minuten
+(davon der größte Teil Random Forest und LightGBM). `mlruns/` ist lokal; nach eigenem `dvc repro` entstehen eigene Run-IDs.
 Auf **Windows on ARM** gibt es nicht für alle Pakete native Wheels, dort x64-Python verwenden:
 `uv sync --python cpython-3.12-windows-x86_64-none`.
 
@@ -159,7 +161,8 @@ den PLZ-Schlüssel daher nicht erkannt. Ein Teil davon sind echte verschiedene F
 - Vergleich gegen `price_evaluation` als Benchmark steht aus.
 - Die Stichprobe ist je Marke gedeckelt (viele Marken mit exakt 4 300 oder 800 Zeilen), also **nicht marktrepräsentativ**.
 - Referenzhardware (4 Kerne, 8 GB) nicht real getestet; `n_jobs` ist auf 4 begrenzt.
-- DVC-Remote ist nur lokal; für die Gruppe wird ein gemeinsames Remote gebraucht.
+- DVC-Remote ist nur lokal (DagsHub-Registrierung ging nicht). Standard ist daher Download + `dvc repro`;
+  ein gemeinsames Remote (z. B. Teams/OneDrive-Ordner) wäre für das Team bequemer.
 
 ## Rollen
 
