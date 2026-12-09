@@ -163,9 +163,13 @@ den PLZ-Schlüssel daher nicht erkannt. Ein Teil davon sind echte verschiedene F
 
 ## Rollen
 
-| Rolle | Name |
-|-------|------|
-| Daten | offen |
-| Modell | offen |
-| Deployment | offen |
-| Verantwortung | offen |
+Hauptverantwortlich (H) laut Beitragsmatrix:
+
+| Bereich | H |
+|---------|---|
+| Daten | Kenan Kusu |
+| Modell | Kenan Kusu |
+| Deployment | Dominik Mioska |
+| Monitoring | offen (Jakob Czolbe oder Artur Hein) |
+| Verantwortung | Jakob Czolbe |
+| Business Case | Artur Hein |
