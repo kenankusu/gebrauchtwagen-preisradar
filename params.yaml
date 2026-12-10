@@ -105,3 +105,8 @@ rf:
 mlflow:
   experiment: checkpoint1
   tracking_dir: mlruns
+
+api:
+  lower_quantile: 0.1
+  upper_quantile: 0.9
+  explanation_top_n: 3

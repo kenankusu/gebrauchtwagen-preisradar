@@ -12,9 +12,14 @@ def fit_features(train: pd.DataFrame, params: dict) -> dict:
     counts = Counter(item for v in train[cols["equipment"]] for item in json.loads(v))
     ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))  # stabil bei Gleichstand
     categorical = [cols[c] for c in ("make", "model", "fuel", "transmission", "body")]
+    make_model_pairs = train[[cols["make"], cols["model"]]].dropna().drop_duplicates()
     return {
         "equipment": [name for name, _ in ranked[: params["features"]["top_n_equipment"]]],
         "categories": {c: sorted(train[c].dropna().unique().tolist()) for c in categorical},
+        "models_by_make": {
+            make: sorted(models)
+            for make, models in make_model_pairs.groupby(cols["make"], sort=True)[cols["model"]]
+        },
     }
 
 

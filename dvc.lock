@@ -9,8 +9,8 @@ stages:
       size: 12030222
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/prepare.py
       hash: md5
       md5: fad098f2d57294468f9ec210cba0298f
@@ -123,8 +123,8 @@ stages:
       nfiles: 1
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/dedup.py
       hash: md5
       md5: 24f259c35bcfef16571376bbf50cad9e
@@ -200,8 +200,8 @@ stages:
       nfiles: 1
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/split.py
       hash: md5
       md5: 04fe6b3cf822e325819fd39956e59d92
@@ -233,12 +233,12 @@ stages:
       nfiles: 3
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/features.py
       hash: md5
-      md5: bdc37bdd77b605d102edfb5fc1f48908
-      size: 2469
+      md5: 1e116b5cbc603d8a29a81902168b5c63
+      size: 2725
     params:
       params.yaml:
         columns:
@@ -281,21 +281,21 @@ stages:
     outs:
     - path: data/features
       hash: md5
-      md5: d24ba597f9f851b29f78de88110abcc8.dir
-      size: 2939290
+      md5: 2cbd6240f4a00097ac789148f798167f.dir
+      size: 2961014
       nfiles: 5
   train_baseline:
     cmd: python src/train_baseline.py
     deps:
     - path: data/features
       hash: md5
-      md5: d24ba597f9f851b29f78de88110abcc8.dir
-      size: 2939290
+      md5: 2cbd6240f4a00097ac789148f798167f.dir
+      size: 2961014
       nfiles: 5
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/train_baseline.py
       hash: md5
       md5: dca1d49c7ed514c9803a4da698c52423
@@ -364,19 +364,23 @@ stages:
     deps:
     - path: data/features
       hash: md5
-      md5: d24ba597f9f851b29f78de88110abcc8.dir
-      size: 2939290
+      md5: 2cbd6240f4a00097ac789148f798167f.dir
+      size: 2961014
       nfiles: 5
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/train_lgbm.py
       hash: md5
-      md5: 53f1439d7236c56e7b0ba2647fbe267e
-      size: 1569
+      md5: f3d8cd87daf5aaef24cd4a890a7b5840
+      size: 4409
     params:
       params.yaml:
+        api:
+          lower_quantile: 0.1
+          upper_quantile: 0.9
+          explanation_top_n: 3
         columns:
           target: price_eur
           country: seller_country
@@ -435,6 +439,10 @@ stages:
       hash: md5
       md5: 5f24b74f2ea1de6e39c439d3047847e9
       size: 9429337
+    - path: models/lgbm_quantiles.joblib
+      hash: md5
+      md5: a01cd4e3ccb0ef19bf2b6a970241e081
+      size: 5761143
     - path: reports/lgbm/mae_body_type.csv
       hash: md5
       md5: c1f7d430255ee7e3cbf6f9cdd6a8cd29
@@ -445,20 +453,20 @@ stages:
       size: 190
     - path: reports/lgbm/metrics.json
       hash: md5
-      md5: df391728e1ef3225e3244d626b7d5799
-      size: 158
+      md5: d98db0a4f36d94743c259a18d5424f82
+      size: 362
   train_rf:
     cmd: python src/train_rf.py
     deps:
     - path: data/features
       hash: md5
-      md5: d24ba597f9f851b29f78de88110abcc8.dir
-      size: 2939290
+      md5: 2cbd6240f4a00097ac789148f798167f.dir
+      size: 2961014
       nfiles: 5
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/train_rf.py
       hash: md5
       md5: c02739d2fcbfccc263ce2565a3e4acd6
@@ -516,8 +524,8 @@ stages:
     outs:
     - path: models/rf.joblib
       hash: md5
-      md5: b47220b19be94286a070281bdeafb554
-      size: 79916314
+      md5: aa976caa5a864f994b3fafc7137d08a9
+      size: 79916169
     - path: reports/rf/mae_body_type.csv
       hash: md5
       md5: bb6ce56cc5b8da80c3edf50efa87c775
@@ -545,24 +553,24 @@ stages:
       nfiles: 3
     - path: reports/lgbm/metrics.json
       hash: md5
-      md5: df391728e1ef3225e3244d626b7d5799
-      size: 158
+      md5: d98db0a4f36d94743c259a18d5424f82
+      size: 362
     - path: src/common.py
       hash: md5
-      md5: 04ffeeaec9b7cc49ed437928e298c620
-      size: 4760
+      md5: ce382324f5aa67b172ef32cd6c39eb6f
+      size: 5033
     - path: src/features.py
       hash: md5
-      md5: bdc37bdd77b605d102edfb5fc1f48908
-      size: 2469
+      md5: 1e116b5cbc603d8a29a81902168b5c63
+      size: 2725
     - path: src/leak_check.py
       hash: md5
       md5: 469d43cd6b3c3599c9ece7595b0d04c8
       size: 2761
     - path: src/train_lgbm.py
       hash: md5
-      md5: 53f1439d7236c56e7b0ba2647fbe267e
-      size: 1569
+      md5: f3d8cd87daf5aaef24cd4a890a7b5840
+      size: 4409
     params:
       params.yaml:
         columns:

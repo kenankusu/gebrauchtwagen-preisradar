@@ -40,9 +40,10 @@ stages:
   train_lgbm:
     cmd: python src/train_lgbm.py
     deps: [src/train_lgbm.py, src/common.py, data/features]
-    params: [seed, columns, train, lgbm, evaluate, mlflow]
+    params: [seed, columns, train, lgbm, evaluate, mlflow, api]
     outs:
       - models/lgbm.joblib
+      - models/lgbm_quantiles.joblib
       - reports/lgbm/mae_make.csv: {cache: false}
       - reports/lgbm/mae_body_type.csv: {cache: false}
     metrics:
