@@ -3,9 +3,9 @@
 Capstone Projekt WINF23, **Gruppe 2:** Kenan Kusu, Jakob Czolbe, Artur Hein, Dominik Mioska.
 
 **Ziel:** Den Marktpreis deutscher Gebrauchtwagen-Inserate schätzen und die Über- bzw. Unterbewertung melden
-(„Ist dieses Angebot fair?“). Stand: **Checkpoint 1** (versionierte Daten, reproduzierbare Pipeline, Baseline,
-erstes ML-Modell, Experimente in MLflow, Deduplizierung vor dem Split).
-Noch nicht enthalten: Preisspanne (Quantilregression), FastAPI, Docker, Drift, SHAP.
+(„Ist dieses Angebot fair?“). Stand: **Checkpoint 1 plus Deployment** (versionierte Daten, reproduzierbare Pipeline,
+Baseline, ML-Modelle, Experimente in MLflow, Deduplizierung vor dem Split und FastAPI-Service).
+Noch nicht enthalten: Drift-Monitoring.
 
 ## Daten und Lizenz
 
@@ -27,8 +27,8 @@ uv sync
 
 **Standardweg (ohne Konto, für Team und Dozent):** Rohdaten öffentlich von Kaggle laden, dann alles neu berechnen.
 DVC prüft dabei den Hash der Rohdaten gegen `data/raw/*.dvc`, alle arbeiten also mit exakt derselben Datei.
-Weil der Seed fest ist, kommen dieselben Modelle und Metriken heraus (am 9.12.2026 in einem frischen Klon geprüft:
-Hash und alle Metriken identisch).
+Der feste Seed und die versionierte DVC-Pipeline machen die Berechnung reproduzierbar; die erzeugten Metriken
+werden in `reports/` abgelegt.
 
 ```powershell
 uv run python src/download.py
@@ -50,12 +50,38 @@ $env:MLFLOW_ALLOW_FILE_STORE="true"; uv run mlflow ui --backend-store-uri ./mlru
 uv run pytest
 ```
 
+**Schnellstart (Docker baut reproduzierbar Daten und Modell; erster Build dauert einige Minuten):**
+
+```powershell
+docker compose up --build -d
+```
+
+```powershell
+curl.exe http://localhost:8000/health
+```
+
+```powershell
+curl.exe --fail --silent --show-error --% -X POST http://localhost:8000/estimate -H "Content-Type: application/json" -d "{\"make\":\"BMW\",\"model\":\"320\",\"first_registration_year\":2018,\"mileage_km\":80000,\"asking_price_eur\":10000}"
+```
+
+Die Beispielanfrage liefert auch ohne `asking_price_eur` eine Preisschätzung; dann ist `valuation` null. Mit Angebotspreis
+enthält `valuation` Abweichung und Einordnung zum Preisband. `/options` liefert Trainingswerte, `/` stellt ein einfaches
+Formular bereit, `/docs` die interaktive API-Dokumentation. Anfrage-Eingaben, HTTP-Status und Laufzeit werden als
+JSON-Zeilen unter `logs/requests.jsonl` protokolliert. `.env.example` dokumentiert die konfigurierbare Log-Datei;
+eine lokale `.env` wird nicht eingecheckt.
+
+Stoppen:
+
+```powershell
+docker compose down
+```
+
 ```powershell
 uv run dvc metrics show
 ```
 
-Hinweise: Im frischen Klon dauerten `uv sync` etwa 15 s, der Download etwa 25 s und `dvc repro` etwa 4,5 Minuten
-(davon der größte Teil Random Forest und LightGBM). `mlruns/` ist lokal; nach eigenem `dvc repro` entstehen eigene Run-IDs.
+Hinweise: Der Download und die vollständige Pipeline brauchen je nach Rechner einige Minuten.
+`mlruns/` ist lokal; nach eigenem `dvc repro` entstehen eigene Run-IDs.
 Auf **Windows on ARM** gibt es nicht für alle Pakete native Wheels, dort x64-Python verwenden:
 `uv sync --python cpython-3.12-windows-x86_64-none`.
 
@@ -68,7 +94,7 @@ Auf **Windows on ARM** gibt es nicht für alle Pakete native Wheels, dort x64-Py
 | 3 | `split` | `GroupShuffleSplit` nach `group_id`, 70/15/15 | `data/split` |
 | 4 | `features` | abgeleitete Merkmale, Top-30-Ausstattungen (nur aus Train) | `data/features` |
 | 5 | `train_baseline` | Mittelwert je (Marke, Modell, Baujahr), Fallback | `reports/baseline` |
-| 6 | `train_lgbm` | LightGBM, Early Stopping auf Kalibrierung | `reports/lgbm` |
+| 6 | `train_lgbm` | LightGBM mit Early Stopping und 10./90.-Quantilmodellen | `reports/lgbm`, `models/lgbm_quantiles.joblib` |
 | 7 | `train_rf` | Random Forest zum Vergleich | `reports/rf` |
 | 8 | `leak_check` | LightGBM auf zeilenweisem Split ohne Dedup | `reports/leak_check.json` |
 
@@ -95,15 +121,17 @@ die Rohdatei, es darf deshalb nicht öffentlich geteilt werden.
 
 ## Ergebnisse (Checkpoint 1)
 
+Die Werte stammen aus dem DVC-Lauf vom 10.12.2026 nach Einführung der 10./90.-Quantilmodelle.
+
 Zielgröße `price_eur`. Modellwahl und Early Stopping nur über Train und Kalibrierung; Test je Lauf einmal ausgewertet.
 
 | Modell | Test MAE (€) | Test MAPE (%) | Test MedAE (€) | Kalib. MAE (€) | MLflow-Run-ID |
 |--------|-------------:|--------------:|---------------:|---------------:|---------------|
-| Baseline | 5 026,78 | 30,18 | 2 630,50 | 4 863,37 | `03340da6708643228210420918ab488f` |
-| Random Forest | 3 856,77 | 17,89 | 1 813,77 | 3 713,98 | `0880a5d9c09d4a7caee610a954e0770d` |
-| LightGBM | **3 134,91** | **14,95** | **1 596,21** | 3 045,31 | `cacf2c8d35e34f7e94b38105e61c1a22` |
+| Baseline | 5 026,78 | 30,18 | 2 630,50 | 4 863,37 | `0881cf98c21240cb89d48cde550d5f68` |
+| Random Forest | 3 856,77 | 17,89 | 1 813,77 | 3 713,98 | `19b91d38ef73486e9ed1e54aba149a8a` |
+| LightGBM | **3 134,91** | **14,95** | **1 596,21** | 3 045,31 | `16b3b72cf31b448d9d431a7931fde81e` |
 
-LightGBM senkt die MAE gegenüber der Baseline um rund 38 %. Fehler je Marke und Karosserieform:
+LightGBM senkt die MAE gegenüber der Baseline um rund 37 %. Fehler je Marke und Karosserieform:
 `reports/<modell>/mae_make.csv` und `mae_body_type.csv`.
 
 | Datenstand | Zeilen |
@@ -125,6 +153,11 @@ Der undichte Aufbau sieht um 219,94 € (rund 7 %) besser aus, als er ist. Dort 
 (gleicher Gruppenschlüssel) im Training. Es ist **ein** Seed und die Testmengen unterscheiden sich, die Differenz ist also eine
 Größenordnung, kein exakter Wert.
 
+Das Preisband wird durch das 10. und 90. Preisquantil gebildet und ist damit nominal ein zentrales 80-%-Intervall.
+Im zurückgehaltenen Test deckt es 69,94 % der Zeilen bzw. 69,08 % der vollständigen Gruppen ab; die mittlere
+Breite beträgt 8 319,28 €. Die empirische Abdeckung liegt also unter dem nominalen Wert. Das Preisband ist deshalb
+eine Orientierung, keine Garantie. Die Messwerte stehen in `reports/lgbm/metrics.json`.
+
 **Restrisiko im sauberen Split:** Bei 8,4 % der Testzeilen liegt ein Inserat mit gleicher Marke, Modell, km und Baujahr, aber
 anderer bzw. fehlender PLZ im Training. mobile.de-Zeilen haben zu 98,8 % keine PLZ, portalübergreifende Zwillinge werden über
 den PLZ-Schlüssel daher nicht erkannt. Ein Teil davon sind echte verschiedene Fahrzeuge (z. B. Neuwagen).
@@ -142,7 +175,8 @@ den PLZ-Schlüssel daher nicht erkannt. Ein Teil davon sind echte verschiedene F
 - **Leistung als `power_kw`**; `power_hp` ist redundant.
 - **`price_evaluation` ist nie Feature** (aus dem Preis abgeleitet), bleibt als Vergleichsmaßstab neben den Features erhalten.
 - **Top-30-Ausstattungen** nur auf Train bestimmt, dazu `equipment_known` (Ausstattung überhaupt angegeben).
-  Unbekannte Marken/Modelle werden zu „fehlend“.
+  Im allgemeinen Feature-Transform werden unbekannte Werte zu „fehlend“; der Service weist nicht trainierte
+  Marke-/Modell-Kombinationen ausdrücklich zurück.
 - **Synonymliste für `equipment`:** Die Portale benennen Gleiches verschieden; sonst würden die One-Hots vor allem das Portal kodieren.
 - **Random Forest:** 150 Bäume, `max_samples` 0,8, 4 Kerne; Kategorien ordinal kodiert.
 - **`data/prepared` mit `cache: false`**, damit die Verkäuferspalten nicht in DVC-Cache und Remote landen (`dvc repro` erzeugt es neu).
@@ -152,10 +186,25 @@ den PLZ-Schlüssel daher nicht erkannt. Ein Teil davon sind echte verschiedene F
 - **Zu den „kaputten Umlauten“:** Echte Zeichenfehler sind selten (v. a. `version`, dazu `&amp;` in `equipment`).
   Die auffälligen `ä` sind normale JSON-Escapes.
 
+## Deployment
+
+`src/app.py` stellt die FastAPI-Anwendung als ASGI-Einstieg bereit; die Service-Logik liegt in `src/service.py`.
+Der Service lädt das trainierte LightGBM-Modell, die Feature-Spezifikation und die beiden Quantilmodelle. Das
+10./90.-Quantilband wird im zurückgehaltenen Test evaluiert; dieser Testsplit wird weder fürs Training noch für
+Early Stopping verwendet. Die API weist den nominalen Intervallanteil aus; die gemessene Testabdeckung ist niedriger
+und wird oben offengelegt. Die Grenzen werden zur Laufzeit bei Bedarf sortiert, falls sich die Quantilvorhersagen
+kreuzen. `/options` stellt Trainingswerte für die Formularauswahl bereit. Ungültige Eingaben und unbekannte
+Marken-/Modellkombinationen werden mit HTTP 422 abgewiesen. Unbekannte optionale Kategorien werden als fehlend
+behandelt und im Antwortfeld `warnings` genannt; Ausstattung außerhalb der Top-30 wird ebenfalls ausgewiesen.
+Der Angebotspreis ist optional. Jede Anfrage wird ohne Verkäuferdaten für Monitoring protokolliert. Die API-Tests
+liegen in `tests/test_service.py` und laufen mit `uv run pytest`.
+
+Die Live-Demo sollte echte Inserate mit explizit eingegebenem Angebotspreis vergleichen. Sie ist eine
+Entscheidungshilfe, keine Kaufempfehlung oder Garantie.
+
 ## Offene Punkte
 
 - Portalübergreifende Zwillinge (siehe Restrisiko), z. B. zusätzlich ohne PLZ gruppieren und die Wirkung messen.
-- Die Kalibrierungsdaten dienen schon dem Early Stopping. Für die spätere Preisspanne eigene Kalibrierungsdaten einplanen.
 - Synonymliste unvollständig; `body_type` fehlt bei AutoScout24 vollständig.
 - Marken-/Modellnamen noch uneinheitlich (z. B. „Andere“, „Sonstige“, „Land“).
 - Vergleich gegen `price_evaluation` als Benchmark steht aus.
