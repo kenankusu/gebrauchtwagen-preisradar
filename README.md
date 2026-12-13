@@ -247,7 +247,7 @@ hundertfach über dem Rauschen.
 Fehler mit dem Testfehler verglichen. Im Betrieb ist das bei jeder Anfrage mit `asking_price_eur` der Fall: Der Nutzer
 gibt den Inseratspreis ein, das Label liegt also sofort vor und wird mitgeloggt (`--log logs/requests.jsonl`).
 **Schwellen:** Alarm, wenn der MAPE über dem 1,5-Fachen des Test-MAPE liegt oder wenn das Modell im Mittel
-(Median der prozentualen Abweichung) mehr als 10 % danebenliegt.
+(Median der prozentualen Abweichung) mehr als 10 % danebenliegt; ab 5 % gilt „beobachten“.
 - 10 %: Bei rund 12 % Bruttoertrag je Gebrauchtwagen ist eine Schätzung, die systematisch 10 % danebenliegt, für
   einen Händler nicht mehr brauchbar. Im Test liegt die mittlere Abweichung bei +0,4 %.
 - Faktor 1,5 statt knapp über 1: Geprüft werden eher auffällige Inserate (Selektions-Bias), deren Angebotspreis
@@ -263,34 +263,34 @@ gibt den Inseratspreis ein, das Label liegt also sofort vor und wird mitgeloggt 
 | `kontrolle` (Testsplit) | 10 999 | kein Drift, höchstens 0,002 | MAPE 14,9 %, Abweichung +0,4 %: kein Drift |
 | `elektro` (simuliert: nur Elektroautos) | 588 | Drift bei 7 von 7 (`fuel_type` 10,43) | MAPE 12,2 %, Abweichung −0,8 %: kein Drift |
 | `autoscout24` (simuliert: nur ein Portal) | 3 936 | Drift bei 3 von 7 (`body_type` 5,29) | MAPE 13,5 %, Abweichung 0,0 %: kein Drift |
-| `--extern` (echt: Plan-B-Datensatz, 08.11.2025) | 44 701 | Drift bei 7 von 7 (`make` 5,08) | MAPE 18,3 %, Abweichung +13,1 %: **Residual-Drift** |
+| `--extern` (echt: Plan-B-Datensatz, 08.11.2025) | 44 701 | Drift bei 7 von 7 (`make` 5,08) | MAPE 16,1 %, Abweichung +9,6 %: **beobachten**, knapp unter der Schwelle |
 
 **Echter Drift-Test (`--extern`).** Der Plan-B-Datensatz aus dem Antrag („AutoScout24 Car Listings“, Celik, MIT,
 Snapshot 08.11.2025, 45 611 deutsche Inserate) stammt aus einer anderen Marktphase, rund ein Jahr vor unseren
 Trainingsdaten. Er liegt nicht im Repo (548 MB); nach `data/raw/autoscout24_dataset_20251108.csv` legen, das Ergebnis
-unseres Laufs steht in `reports/drift_extern.json`. Nach unseren Filtern (DE, keine Neuwagen, Preis, Baujahr, km)
-bleiben 44 701 Zeilen. Das Modell schätzt dort im Mittel 13,1 % zu niedrig, der MAPE steigt von 14,9 % auf 18,3 %
-(MAE 9 563 € bei einem deutlich teureren Fahrzeugmix). Der Bias-Alarm löst aus, der MAPE-Alarm nicht (Faktor 1,22).
+unseres Laufs steht in `reports/drift_extern.json`. Spalten, Kraftstoff, Getriebe, Karosserie und die englischen
+Ausstattungsnamen werden auf unsere abgebildet (`params.yaml`, Block `drift.external`; alle 30 Ausstattungsmerkmale
+des Modells haben ein Gegenstück). Nach unseren Filtern (DE, keine Neuwagen, Preis, Baujahr, km) bleiben 44 701 Zeilen.
 
-Die 13,1 % sind nicht alles Markt-Drift. Aufschlüsselung (Zusatzrechnung vom 13.12.2026, nicht additiv):
+Ergebnis: Die Eingaben sind bei allen 7 Merkmalen verschoben (vor allem Markenmix und Baujahr). Das Modell schätzt
+im Mittel 9,6 % zu niedrig, der MAPE steigt von 14,9 % auf 16,1 % (MAE 8 246 € bei einem deutlich teureren
+Fahrzeugmix, Medianpreis rund 43 000 € statt 21 000 €). Das liegt knapp unter der Alarm-Schwelle von 10 %: Status
+„beobachten“. Der Check endet wegen der Eingabe-Drift trotzdem mit Exit-Code 1.
 
-| Vergleich | MAPE | Mittlere Abweichung |
-|-----------|-----:|--------------------:|
-| Testsplit, wie er ist | 14,9 % | +0,4 % |
-| Testsplit ohne Ausstattung (fairer Vergleich, gibt das Skript mit aus) | 16,9 % | +5,3 % |
-| Plan B, wie gerechnet (ohne Ausstattung) | 18,3 % | +13,1 % |
-| Plan B, Baujahr um 1 erhöht (Alter wie beim Inserat 2025) | 15,7 % | +6,8 % |
+| Vergleich (Zusatzrechnung vom 13.12.2026) | MAPE | Mittlere Abweichung |
+|-------------------------------------------|-----:|--------------------:|
+| Testsplit | 14,9 % | +0,4 % |
+| Plan B mit übersetzter Ausstattung (Ergebnis des Skripts) | 16,1 % | +9,6 % |
+| Plan B, zusätzlich Baujahr um 1 erhöht (Alter wie beim Inserat 2025) | 14,1 % | +3,5 % |
+| Plan B ohne Ausstattung | 18,3 % | +13,0 % |
 
-- **Fehlende Ausstattung (rund 5 Punkte):** Die englischen Ausstattungsnamen passen nicht zu unseren, die Ausstattung
-  gilt als nicht angegeben. Das ist ein Artefakt des Vergleichs, kein Markt-Drift. Gegen den fairen Vergleich bleiben
-  rund 8 Punkte Abweichung, das liegt unter der Alarm-Schwelle von 10 %.
 - **Zeitversatz (rund 6 Punkte):** Das Modell rechnet das Fahrzeugalter fest gegen `reference_year` 2026. Die Fahrzeuge
   waren beim Inserat 2025 ein Jahr jünger und entsprechend teurer. Das ist echter Drift über die Zeit und träfe das
-  Modell genauso, wenn es 2027 unverändert weiterliefe.
-- **Rest:** Preisniveau und Markenmix (vor allem Premium, Medianpreis rund 43 000 € statt 21 000 €).
-
-Fazit: Der Alarm ist im Betrieb berechtigt, denn die Schätzungen auf diesen Daten sind um mehr als 10 % verzerrt.
-Rund ein Drittel davon geht aber auf die fehlende Ausstattung zurück. Als Marktverschiebung belegt sind etwa 8 Punkte.
+  Modell genauso, wenn es 2027 unverändert weiterliefe. Gegenmittel: neu trainieren oder das Alter gegen das
+  Anfragedatum rechnen.
+- **Rest (rund 3,5 Punkte):** Preisniveau und Markenmix (vor allem Premium).
+- **Ausstattung zählt:** Ohne die Übersetzung läge die Abweichung bei 13,0 % und der Alarm würde auslösen. Fehlen
+  im Betrieb Ausstattungsangaben, verschlechtert das die Schätzung um mehrere Punkte.
 
 Die simulierten Szenarien zeigen dagegen nur Eingabe-Drift: Bei `elektro` verschieben sich alle Merkmale, der
 Preisfehler bleibt aber unauffällig. Eingabe-Drift ist ein Frühwarnsignal, kein Beweis für schlechtere Preise.

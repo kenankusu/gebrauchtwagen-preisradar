@@ -13,7 +13,9 @@ Aufruf:
     uv run python src/drift_check.py --log logs/requests.jsonl   # Anfragen an den Service
 """
 import argparse
+import ast
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -89,7 +91,8 @@ def drift_report(reference: pd.DataFrame, current: pd.DataFrame, cfg: dict) -> d
 
 # ---------- 2. Residual-Drift (Modellfehler auf aktuellen Daten mit Preis) ----------
 
-def residual_report(y_true, y_pred, reference_mape: float, max_ratio: float, max_bias_pct: float) -> dict:
+def residual_report(y_true, y_pred, reference_mape: float, max_ratio: float, max_bias_pct: float,
+                    warn_bias_pct: float | None = None) -> dict:
     """Fehler auf aktuellen Daten gegen den Testfehler.
 
     Alarm, wenn die Streuung stark wächst (MAPE > max_ratio * Test-MAPE) oder wenn das Modell
@@ -115,6 +118,8 @@ def residual_report(y_true, y_pred, reference_mape: float, max_ratio: float, max
         "max_median_error_pct": max_bias_pct,
         "drift": bool(reasons),
         "reasons": reasons,
+        # wie beim PSI eine Vorstufe: Abweichung über der Warnschwelle, aber noch kein Alarm
+        "status": "DRIFT" if reasons else "beobachten" if warn_bias_pct is not None and abs(bias) > warn_bias_pct else "stabil",
     }
 
 
@@ -141,7 +146,7 @@ def quality_check(current: pd.DataFrame, params: dict) -> dict | None:
         return None
     reference_mape = read_json("reports/lgbm/metrics.json")["test"]["mape"]
     report = residual_report(priced[target], predict_prices(priced, params), reference_mape,
-                             cfg["max_mape_ratio"], cfg["max_median_error_pct"])
+                             cfg["max_mape_ratio"], cfg["max_median_error_pct"], cfg["warn_median_error_pct"])
     equipment = params["columns"]["equipment"]
     if (priced[equipment] == "[]").all():
         # Fairer Vergleich: Fehlt die Ausstattung in allen aktuellen Daten, ist das Modell schon deshalb schlechter.
@@ -165,11 +170,28 @@ def read_request_log(path: Path) -> pd.DataFrame:
     return pd.DataFrame(inputs)
 
 
+def translate_equipment(row, mapping: dict) -> str:
+    """Englische Ausstattungslisten einer Zeile -> JSON-Liste mit unseren (deutschen) Namen."""
+    names = set()
+    for cell in row:
+        try:
+            items = ast.literal_eval(cell) if isinstance(cell, str) else []
+        except (ValueError, SyntaxError):
+            items = []
+        for item in items:
+            item = re.sub(r' \(\d+"\)$', "", str(item))  # 'Alloy wheels (19")' -> 'Alloy wheels'
+            if item in mapping:
+                names.add(mapping[item])
+    return json.dumps(sorted(names), ensure_ascii=False)
+
+
 def load_external(params: dict) -> pd.DataFrame:
     """Plan-B-Datensatz (AutoScout24, anderer Zeitpunkt) auf unsere Spalten und Filter bringen."""
     ext, prep, cols = params["drift"]["external"], params["prepare"], params["columns"]
-    raw = pd.read_csv(ROOT / ext["path"], usecols=ext["usecols"], low_memory=False)
+    raw = pd.read_csv(ROOT / ext["path"], usecols=ext["usecols"] + ext["equipment_columns"], low_memory=False)
     raw = raw[(raw["country_code"] == ext["country"]) & ~raw["is_new"]]
+    equipment = [translate_equipment(row, ext["equipment"])
+                 for row in raw[ext["equipment_columns"]].itertuples(index=False)]
     frame = pd.DataFrame({
         cols["make"]: raw["make"],
         cols["model"]: raw["model"],
@@ -179,7 +201,7 @@ def load_external(params: dict) -> pd.DataFrame:
         cols["fuel"]: raw["fuel_category"].map(ext["fuel"]),
         cols["transmission"]: raw["transmission"].map(ext["transmission"]),
         cols["body"]: raw["body_type"].map(ext["body"]),
-        cols["equipment"]: "[]",  # englische Ausstattungsnamen passen nicht zu unseren -> "nicht angegeben"
+        cols["equipment"]: equipment,
         cols["target"]: raw["price"],
     })
     keep = (
@@ -228,7 +250,8 @@ def print_report(name: str, report: dict) -> None:
         if fair:
             print(f"Zum Vergleich, Test ohne Ausstattung: MAPE {fair['mape']:.1f} %, mittlere Abweichung "
                   f"{fair['median_error_pct']:+.1f} % (aktuelle Daten haben keine Ausstattung)")
-        verdict = "RESIDUAL-DRIFT" if quality["drift"] else "kein Residual-Drift"
+        verdict = {"DRIFT": "RESIDUAL-DRIFT", "beobachten": "beobachten, noch kein Alarm",
+                   "stabil": "kein Residual-Drift"}[quality["status"]]
         print(f"Preise: {verdict} (MAPE ist das {quality['mape_ratio']:.2f}-Fache des Testfehlers, Schwelle "
               f"{quality['max_mape_ratio']}; mittlere Abweichung, Schwelle +/-{quality['max_median_error_pct']} %)")
 

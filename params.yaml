@@ -127,13 +127,49 @@ drift:
     autoscout24: {source_portal: autoscout24}
   max_mape_ratio: 1.5      # Residual-Drift: Alarm, wenn MAPE aktuell > 1,5 x Test-MAPE
   max_median_error_pct: 10 # ... oder wenn das Modell im Mittel mehr als 10 % danebenliegt (Bruttoertrag rund 12 %)
+  warn_median_error_pct: 5 # ab 5 % mittlerer Abweichung: beobachten
   external:                # Plan-B-Datensatz aus dem Antrag (AutoScout24 Car Listings, Snapshot 08.11.2025, MIT)
     path: data/raw/autoscout24_dataset_20251108.csv    # liegt nicht im Repo, von Hand ablegen
     country: DE
     usecols: [price, make, model, mileage_km_raw, registration_date, body_type, power_kw, transmission,
               fuel_category, is_new, country_code]
+    equipment_columns: [equipment_comfort, equipment_entertainment, equipment_extra, equipment_safety]
     fuel: {Gasoline: Benzin, Diesel: Diesel, Electric: Elektro, Electric/Gasoline: Hybrid Benzin,
            Electric/Diesel: Hybrid Diesel, LPG: LPG, CNG: CNG, Others: Sonstige}
     transmission: {Automatic: Automatik, Manual: Schaltgetriebe, Semi-automatic: Halbautomatik}
     body: {Off-Road/Pick-up: OffRoad, Sedan: Limousine, Station wagon: EstateCar, Coupe: SportsCar,
            Convertible: Cabrio, Van: Van, Compact: SmallCar, Other: OtherCar}
+    # englische Ausstattungsnamen -> unsere Namen (deckt alle 30 Modell-Merkmale ab)
+    equipment:
+      ABS: ABS
+      Power steering: Servolenkung
+      Power windows: Elektr. Fensterheber
+      Central door lock: Zentralverriegelung
+      Central door lock with remote control: Zentralverriegelung
+      Keyless central door lock: Zentralverriegelung
+      Radio: Tuner/Radio
+      Electrical side mirrors: Elektr. Seitenspiegel
+      Bluetooth: Bluetooth
+      Electronic stability control: ESP
+      Alloy wheels: Leichtmetallfelgen
+      Multi-function steering wheel: Multifunktionslenkrad
+      Isofix: Isofix
+      Immobilizer: Elektr. Wegfahrsperre
+      On-board computer: Bordcomputer
+      Traction control: Traktionskontrolle
+      Seat heating: Sitzheizung
+      Tire pressure monitoring system: Reifendruckkontrolle
+      Hands-free equipment: Freisprecheinrichtung
+      Rain sensor: Regensensor
+      Light sensor: Lichtsensor
+      USB: USB
+      Leather steering wheel: Lederlenkrad
+      Navigation system: Navigationssystem
+      Armrest: Armlehne
+      Hill Holder: Berganfahrassistent
+      Start-stop system: Start/Stopp-Automatik
+      Digital radio: Radio DAB
+      Emergency brake assistant: Notbremsassistent
+      Touch screen: Touchscreen
+      LED Daytime Running Lights: LED-Tagfahrlicht
+      Lane departure warning system: Spurhalteassistent

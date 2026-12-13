@@ -52,21 +52,16 @@
   ],
   "quality": {
     "rows": 44701,
-    "mae": 9562.94,
-    "mape": 18.26,
-    "medae": 5683.93,
-    "median_error_pct": 13.05,
+    "mae": 8246.07,
+    "mape": 16.05,
+    "medae": 4638.44,
+    "median_error_pct": 9.64,
     "reference_mape": 14.95,
-    "mape_ratio": 1.22,
+    "mape_ratio": 1.07,
     "max_mape_ratio": 1.5,
     "max_median_error_pct": 10,
-    "drift": true,
-    "reasons": [
-      "bias"
-    ],
-    "test_without_equipment": {
-      "mape": 16.94,
-      "median_error_pct": 5.27
-    }
+    "drift": false,
+    "reasons": [],
+    "status": "beobachten"
   }
 }

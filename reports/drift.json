@@ -53,6 +53,7 @@
     "max_mape_ratio": 1.5,
     "max_median_error_pct": 10,
     "drift": false,
-    "reasons": []
+    "reasons": [],
+    "status": "stabil"
   }
 }

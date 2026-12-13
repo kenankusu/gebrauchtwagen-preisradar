@@ -100,6 +100,10 @@ def test_external_data_is_mapped_and_filtered(tmp_path):
         "fuel_category": ["Gasoline", "Electric", "Diesel", "Diesel"],
         "is_new": [False, True, False, False],
         "country_code": ["DE", "DE", "DE", "DE"],
+        "equipment_comfort": ["['Seat heating', 'Massage seats']", "[]", "[]", "[]"],
+        "equipment_entertainment": ["['Digital radio']", "[]", "kaputt", "[]"],
+        "equipment_extra": ["['Alloy wheels (19\")']", "[]", "[]", "[]"],
+        "equipment_safety": ["['ABS']", "[]", None, "[]"],
     })
     path = tmp_path / "plan_b.csv"
     rows.to_csv(path, index=False)
@@ -110,3 +114,12 @@ def test_external_data_is_mapped_and_filtered(tmp_path):
     assert out.loc[0, "fuel_type"] == "Benzin" and out.loc[0, "transmission"] == "Automatik"
     assert out.loc[0, "body_type"] == "Limousine" and out.loc[0, "first_registration_year"] == 2020
     assert pd.isna(out.loc[1, "power_kw"])                 # 5 kW gilt wie im Training als fehlend
+    # englische Namen werden übersetzt, Unbekanntes ("Massage seats") fällt weg, Felgengröße wird abgeschnitten
+    assert json.loads(out.loc[0, "equipment"]) == ["ABS", "Leichtmetallfelgen", "Radio DAB", "Sitzheizung"]
+    assert out.loc[1, "equipment"] == "[]"                 # kaputte oder leere Angaben -> keine Ausstattung
+
+
+def test_moderate_bias_is_watch_not_alarm():
+    y = prices()
+    report = residual_report(y, y * 0.93, reference_mape=15.0, max_ratio=1.5, max_bias_pct=10, warn_bias_pct=5)
+    assert report["drift"] is False and report["status"] == "beobachten"
