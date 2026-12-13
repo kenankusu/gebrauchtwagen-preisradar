@@ -1,0 +1,34 @@
+{
+  "model": "models/lgbm.joblib",
+  "source_split": "data/features/test.parquet",
+  "global_sample_size": 2000,
+  "seed": 42,
+  "target_log": true,
+  "global_plot": "shap_summary.png",
+  "examples": [
+    {
+      "image": "shap_example_1.png",
+      "test_row": 3902,
+      "make": "Mazda",
+      "model": "6",
+      "first_registration_year": 2019,
+      "mileage_km": 144200,
+      "actual_price_eur": 14999.0,
+      "predicted_price_eur": 17998.94,
+      "base_value_log_price": 9.830918115213205,
+      "note": "SHAP-Beiträge addieren sich auf der Log-Preisskala zur Modellvorhersage; sie sind keine Euro-Beträge."
+    },
+    {
+      "image": "shap_example_2.png",
+      "test_row": 4863,
+      "make": "Andere",
+      "model": "Andere",
+      "first_registration_year": 2022,
+      "mileage_km": 80000,
+      "actual_price_eur": 9990.0,
+      "predicted_price_eur": 9999.5,
+      "base_value_log_price": 9.830918115213205,
+      "note": "SHAP-Beiträge addieren sich auf der Log-Preisskala zur Modellvorhersage; sie sind keine Euro-Beträge."
+    }
+  ]
+}

@@ -202,6 +202,19 @@ liegen in `tests/test_service.py` und laufen mit `uv run pytest`.
 Die Live-Demo sollte echte Inserate mit explizit eingegebenem Angebotspreis vergleichen. Sie ist eine
 Entscheidungshilfe, keine Kaufempfehlung oder Garantie.
 
+## Explainability (SHAP)
+
+Nach `uv run dvc repro` berechnet `uv run python src/explain.py` mit `shap.TreeExplainer` eine globale SHAP-Summary auf einer
+reproduzierbar ausgewählten Stichprobe des zurückgehaltenen Testsets und Waterfall-Erklärungen für zwei
+Testfahrzeuge mit Modellpreisen nahe 18 000 € und 10 000 €. Die Grafiken und Beispieldaten landen unter
+`reports/shap_summary.png`, `reports/shap_example_1.png`, `reports/shap_example_2.png` und
+`reports/shap_examples.json`. Standardmäßig verwendet die globale Übersicht 2 000 Testzeilen; mit
+`--sample-size` und `--seed` lässt sich die Auswahl steuern.
+
+Das LightGBM-Modell wurde auf `log(price_eur)` trainiert. Daher addieren sich SHAP-Beiträge zur Vorhersage
+auf der Log-Preisskala; einzelne Beiträge sind keine Euro-Beträge. JSON-Bericht und Diagrammtitel halten
+die tatsächliche Modellschätzung in Euro fest.
+
 ## Offene Punkte
 
 - Portalübergreifende Zwillinge (siehe Restrisiko), z. B. zusätzlich ohne PLZ gruppieren und die Wirkung messen.
