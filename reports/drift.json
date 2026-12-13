@@ -1,0 +1,45 @@
+{
+  "current": "kontrolle",
+  "threshold": 0.2,
+  "reference_rows": 51251,
+  "current_rows": 10999,
+  "drift": false,
+  "drifted_features": [],
+  "features": [
+    {
+      "feature": "mileage_km",
+      "psi": 0.0014,
+      "status": "stabil"
+    },
+    {
+      "feature": "first_registration_year",
+      "psi": 0.0012,
+      "status": "stabil"
+    },
+    {
+      "feature": "power_kw",
+      "psi": 0.001,
+      "status": "stabil"
+    },
+    {
+      "feature": "make",
+      "psi": 0.0011,
+      "status": "stabil"
+    },
+    {
+      "feature": "fuel_type",
+      "psi": 0.0015,
+      "status": "stabil"
+    },
+    {
+      "feature": "transmission",
+      "psi": 0.0,
+      "status": "stabil"
+    },
+    {
+      "feature": "body_type",
+      "psi": 0.0013,
+      "status": "stabil"
+    }
+  ]
+}

@@ -110,3 +110,18 @@ api:
   lower_quantile: 0.1
   upper_quantile: 0.9
   explanation_top_n: 3
+
+drift:
+  threshold: 0.2           # PSI > 0,2 = Drift (Faustregel: < 0,1 stabil, 0,1 bis 0,2 beobachten)
+  warn: 0.1
+  bins: 10                 # Zahlenmerkmale: Klassen nach den Quantilen der Referenz
+  top_categories: 15       # Kategorien: seltenere Ausprägungen werden "Sonstige"
+  min_rows: 200            # darunter schwankt der PSI zu stark für ein Urteil
+  reference: data/split/train.parquet
+  current: data/split/test.parquet     # Grundlage der Szenarien (im Training nie gesehen)
+  numeric: [mileage_km, first_registration_year, power_kw]
+  categorical: [make, fuel_type, transmission, body_type]
+  scenarios:               # Filter auf die aktuellen Daten; kontrolle = ungefiltert
+    kontrolle: {}
+    elektro: {fuel_type: Elektro}
+    autoscout24: {source_portal: autoscout24}

@@ -3,9 +3,8 @@
 Capstone Projekt WINF23, **Gruppe 2:** Kenan Kusu, Jakob Czolbe, Artur Hein, Dominik Mioska.
 
 **Ziel:** Den Marktpreis deutscher Gebrauchtwagen-Inserate schätzen und die Über- bzw. Unterbewertung melden
-(„Ist dieses Angebot fair?“). Stand: **Checkpoint 1 plus Deployment** (versionierte Daten, reproduzierbare Pipeline,
-Baseline, ML-Modelle, Experimente in MLflow, Deduplizierung vor dem Split und FastAPI-Service).
-Noch nicht enthalten: Drift-Monitoring.
+(„Ist dieses Angebot fair?“). Stand: **Checkpoint 1 plus Deployment und Monitoring** (versionierte Daten, reproduzierbare Pipeline,
+Baseline, ML-Modelle, Experimente in MLflow, Deduplizierung vor dem Split, FastAPI-Service und Drift-Check).
 
 ## Daten und Lizenz
 
@@ -217,6 +216,53 @@ Nach `uv run dvc repro` erzeugt `uv run python src/fairness.py` Fehlerkennzahlen
 `reports/fairness/lgbm_portal_by_price_segment.csv` vergleicht die Portale innerhalb derselben Preisbereiche. Die Grafiken `reports/fairness/mae_by_group.png` und `reports/fairness/mape_by_group.png` zeigen den Gesamtfehler als Referenzlinie und die Fallzahl je Gruppe. Gruppen mit weniger als 30 Testfaellen sind in den Grafiken ausgeblendet.
 
 Die Analyse beschreibt Fehlerunterschiede zwischen Fahrzeuggruppen, keine Personen-Fairness. Das Portal dient nur der Auswertung und ist kein Modellmerkmal. Die Stichprobe ist je Marke begrenzt und nicht marktrepraesentativ. MAPE daher zusammen mit MAE und Fallzahl interpretieren.
+
+## Monitoring (Drift-Check)
+
+Das Modell kennt den Markt vom Oktober 2026. Verschieben sich die Eingaben (z. B. mehr Elektroautos), werden die
+Schätzungen unzuverlässiger, ohne dass es auffällt. `src/drift_check.py` vergleicht deshalb je Merkmal die Verteilung
+der aktuellen Daten mit den Trainingsdaten und meldet Drift. Voraussetzung: `uv run dvc repro` ist gelaufen.
+
+```powershell
+uv run python src/drift_check.py
+```
+
+```powershell
+uv run python src/drift_check.py --szenario elektro
+```
+
+```powershell
+uv run python src/drift_check.py --log logs/requests.jsonl
+```
+
+- **Maß:** PSI (Population Stability Index) je Merkmal, Summe über alle Klassen von `(a - e) * ln(a / e)` mit den
+  Anteilen `e` (Train) und `a` (aktuell). Zahlenmerkmale (`mileage_km`, `first_registration_year`, `power_kw`) werden
+  in 10 Klassen nach den Quantilen der Trainingsdaten eingeteilt, Kategorien (`make`, `fuel_type`, `transmission`,
+  `body_type`) nach Ausprägung; seltene Ausprägungen werden „Sonstige“, fehlende Werte sind eine eigene Klasse.
+- **Schwellwert:** PSI > 0,2 = Drift, 0,1 bis 0,2 = beobachten, darunter stabil (`params.yaml`, Block `drift`).
+  Das ist die übliche Faustregel aus dem Kreditrisiko-Monitoring, kein statistischer Test. Sie passt zu unseren Daten:
+  Die Kontrolle (Train gegen den zurückgehaltenen Testsplit) liegt bei allen Merkmalen bei höchstens 0,002, die
+  Schwelle also rund hundertfach über dem Rauschen.
+- **Ausgabe:** Tabelle im Terminal und `reports/drift.json`. Exit-Code 0 = kein Drift, 1 = Drift, 2 = zu wenig
+  aktuelle Daten für ein Urteil (unter 200 Zeilen).
+- **Aktuelle Daten:** ohne Angabe der Testsplit als Kontrolle; mit `--szenario` ein simulierter Schub aus dem
+  Testsplit; mit `--log` die erfolgreichen `/estimate`-Anfragen, die der Service mitschreibt.
+
+| Vergleich gegen Train | Zeilen | Ergebnis | Auffällige Merkmale (PSI) |
+|-----------------------|-------:|----------|---------------------------|
+| `kontrolle` (Testsplit) | 10 999 | kein Drift | alle höchstens 0,002 |
+| `elektro` (nur Elektroautos) | 588 | Drift bei 7 von 7 | `fuel_type` 10,43, `body_type` 3,54, `make` 1,65 |
+| `autoscout24` (nur ein Portal) | 3 936 | Drift bei 3 von 7 | `body_type` 5,29, `make` 1,09, `fuel_type` 0,46 |
+
+Das Szenario `autoscout24` zeigt einen Datenfehler statt einer Marktverschiebung: Dort fehlt `body_type` vollständig.
+Die beiden Szenarien überlappen: 98,3 % der Elektroautos im Testsplit stammen von AutoScout24. Der `body_type`-Alarm
+im Szenario `elektro` kommt deshalb vom Portal, nicht vom Antrieb.
+
+**Grenzen:** Der Check sieht nur die Eingaben. Ob die Preisschätzung wirklich schlechter wird, zeigt erst ein
+Qualitäts-Check mit neuen Inseraten samt Preis; den gibt es noch nicht. Der Zielwert `price_eur` wird nicht geprüft,
+weil er bei Anfragen unbekannt ist. Bei Drift: Ursache prüfen (Markt oder Datenfehler), neue Daten beschaffen und neu
+trainieren. Die Tests liegen in `tests/test_drift.py`.
+
 ## Offene Punkte
 
 - Portalübergreifende Zwillinge (siehe Restrisiko), z. B. zusätzlich ohne PLZ gruppieren und die Wirkung messen.
