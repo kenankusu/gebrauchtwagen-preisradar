@@ -292,6 +292,11 @@ Fahrzeugmix, Medianpreis rund 43 000 € statt 21 000 €). Das liegt knapp unte
 - **Ausstattung zählt:** Ohne die Übersetzung läge die Abweichung bei 13,0 % und der Alarm würde auslösen. Fehlen
   im Betrieb Ausstattungsangaben, verschlechtert das die Schätzung um mehrere Punkte.
 
+Fazit: Der Markt selbst hat sich zwischen den beiden Zeitpunkten wenig bewegt. Stimmen Alter und Ausstattung, ist
+das Modell auf den fremden Daten mit 14,1 % MAPE so genau wie auf dem eigenen Testsplit (14,9 %). Der größte Teil der
+gemessenen Abweichung ist die feste Altersrechnung gegen 2026, nicht das Preisniveau. Die Zeile mit erhöhtem Baujahr
+ist eine Diagnose und nicht das Ergebnis des Tests: Unverändert angewendet liegt das Modell 9,6 % zu niedrig.
+
 Die simulierten Szenarien zeigen dagegen nur Eingabe-Drift: Bei `elektro` verschieben sich alle Merkmale, der
 Preisfehler bleibt aber unauffällig. Eingabe-Drift ist ein Frühwarnsignal, kein Beweis für schlechtere Preise.
 Die beiden Szenarien überlappen: 98,3 % der Elektroautos im Testsplit stammen von AutoScout24. Der `body_type`-Alarm
