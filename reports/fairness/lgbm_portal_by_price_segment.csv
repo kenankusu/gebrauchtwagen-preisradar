@@ -1,0 +1,9 @@
+group_type,group,n,mae_eur,medae_eur,p90_abs_error_eur,mape_percent,mean_signed_error_eur,below_min_group_size
+Portal x Preissegment,autoscout24 | 15.000–29.999 €,1632,2335.98,1542.17,5050.73,10.41,391.88,False
+Portal x Preissegment,autoscout24 | 5.000–14.999 €,761,1648.78,1073.69,3667.55,16.58,395.88,False
+Portal x Preissegment,autoscout24 | ab 30.000 €,1331,6164.82,3671.35,13511.87,10.89,-2296.21,False
+Portal x Preissegment,autoscout24 | unter 5.000 €,212,1004.44,755.17,2009.23,42.36,497.10,False
+Portal x Preissegment,mobile.de | 15.000–29.999 €,2706,2137.59,1500.52,4480.15,9.85,-226.35,False
+Portal x Preissegment,mobile.de | 5.000–14.999 €,1869,1714.44,1179.25,3529.37,18.18,298.16,False
+Portal x Preissegment,mobile.de | ab 30.000 €,1707,6490.89,3524.23,14488.08,11.34,-1958.26,False
+Portal x Preissegment,mobile.de | unter 5.000 €,781,1186.94,689.53,2329.74,40.24,809.11,False

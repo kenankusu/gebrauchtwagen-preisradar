@@ -5,6 +5,8 @@
   "seed": 42,
   "target_log": true,
   "global_plot": "shap_summary.png",
+  "global_importance_plot": "shap_importance_bar.png",
+  "global_importance_csv": "shap_importance.csv",
   "examples": [
     {
       "image": "shap_example_1.png",

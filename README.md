@@ -204,17 +204,19 @@ Entscheidungshilfe, keine Kaufempfehlung oder Garantie.
 
 ## Explainability (SHAP)
 
-Nach `uv run dvc repro` berechnet `uv run python src/explain.py` mit `shap.TreeExplainer` eine globale SHAP-Summary auf einer
-reproduzierbar ausgewählten Stichprobe des zurückgehaltenen Testsets und Waterfall-Erklärungen für zwei
-Testfahrzeuge mit Modellpreisen nahe 18 000 € und 10 000 €. Die Grafiken und Beispieldaten landen unter
-`reports/shap_summary.png`, `reports/shap_example_1.png`, `reports/shap_example_2.png` und
-`reports/shap_examples.json`. Standardmäßig verwendet die globale Übersicht 2 000 Testzeilen; mit
-`--sample-size` und `--seed` lässt sich die Auswahl steuern.
+Nach `uv run dvc repro` erzeugt `uv run python src/explain.py` mit `shap.TreeExplainer` eine globale SHAP-Summary auf einer reproduzierbaren Stichprobe des Testsets und Waterfall-Erklaerungen fuer zwei Testfahrzeuge mit Modellpreisen nahe 18.000 und 10.000 Euro. Die Grafiken und Beispieldaten liegen unter `reports/shap_summary.png`, `reports/shap_importance_bar.png`, `reports/shap_example_1.png`, `reports/shap_example_2.png`, `reports/shap_importance.csv` und `reports/shap_examples.json`. Die globale Uebersicht verwendet standardmaessig 2.000 Testzeilen; `--sample-size` und `--seed` steuern die Auswahl.
 
-Das LightGBM-Modell wurde auf `log(price_eur)` trainiert. Daher addieren sich SHAP-Beiträge zur Vorhersage
-auf der Log-Preisskala; einzelne Beiträge sind keine Euro-Beträge. JSON-Bericht und Diagrammtitel halten
-die tatsächliche Modellschätzung in Euro fest.
+Das Modell wurde auf `log(price_eur)` trainiert. SHAP-Beitraege addieren sich daher auf der Log-Preisskala; einzelne Beitraege sind keine Euro-Betraege. Die Importance-Grafik zeigt den mittleren absoluten Beitrag pro Merkmal, die vollstaendige Rangliste steht in der CSV.
 
+Erstzulassungsjahr und Fahrzeugalter sind korreliert; SHAP verteilt Wichtigkeit daher auf beide Merkmale.
+
+## Fairness-Fehleranalyse
+
+Nach `uv run dvc repro` erzeugt `uv run python src/fairness.py` Fehlerkennzahlen des finalen LightGBM-Modells auf dem zurueckgehaltenen Testsplit, gruppiert nach Marke, Kraftstoff, Karosserie, Portal und tatsaechlichem Preissegment. `reports/fairness/lgbm_group_metrics.csv` enthaelt Fallzahl, MAE, MedAE, 90.-Perzentil des absoluten Fehlers, MAPE und mittlere vorzeichenbehaftete Abweichung. Positive Abweichung bedeutet Ueberschaetzung. `reports/fairness/summary.json` fasst Gruppen mit mindestens 30 Testfaellen zusammen; kleinere Gruppen bleiben in der CSV und werden markiert.
+
+`reports/fairness/lgbm_portal_by_price_segment.csv` vergleicht die Portale innerhalb derselben Preisbereiche. Die Grafiken `reports/fairness/mae_by_group.png` und `reports/fairness/mape_by_group.png` zeigen den Gesamtfehler als Referenzlinie und die Fallzahl je Gruppe. Gruppen mit weniger als 30 Testfaellen sind in den Grafiken ausgeblendet.
+
+Die Analyse beschreibt Fehlerunterschiede zwischen Fahrzeuggruppen, keine Personen-Fairness. Das Portal dient nur der Auswertung und ist kein Modellmerkmal. Die Stichprobe ist je Marke begrenzt und nicht marktrepraesentativ. MAPE daher zusammen mit MAE und Fallzahl interpretieren.
 ## Offene Punkte
 
 - Portalübergreifende Zwillinge (siehe Restrisiko), z. B. zusätzlich ohne PLZ gruppieren und die Wirkung messen.

@@ -1,0 +1,42 @@
+feature,mean_abs_shap_log_price
+first_registration_year,0.290690
+power_kw,0.228802
+mileage_km,0.159441
+model,0.105909
+make,0.086932
+transmission,0.064046
+vehicle_age,0.035808
+km_per_year,0.026122
+fuel_type,0.025498
+body_type,0.018960
+eq_Radio DAB,0.011143
+eq_Sitzheizung,0.008629
+eq_Navigationssystem,0.008302
+eq_LED-Tagfahrlicht,0.008262
+eq_Bluetooth,0.005453
+eq_Leichtmetallfelgen,0.005414
+eq_Elektr. Wegfahrsperre,0.004446
+eq_USB,0.004327
+equipment_known,0.004046
+eq_Lichtsensor,0.003970
+eq_Spurhalteassistent,0.003759
+eq_ABS,0.003569
+eq_Tuner/Radio,0.003127
+eq_Elektr. Fensterheber,0.002987
+eq_Elektr. Seitenspiegel,0.002833
+eq_Freisprecheinrichtung,0.002659
+eq_Zentralverriegelung,0.002567
+eq_Start/Stopp-Automatik,0.002407
+eq_Berganfahrassistent,0.002293
+eq_Reifendruckkontrolle,0.002236
+eq_Bordcomputer,0.002228
+eq_ESP,0.002220
+eq_Armlehne,0.002177
+eq_Isofix,0.002116
+eq_Touchscreen,0.002004
+eq_Regensensor,0.001960
+eq_Lederlenkrad,0.001667
+eq_Servolenkung,0.001575
+eq_Traktionskontrolle,0.001457
+eq_Multifunktionslenkrad,0.001274
+eq_Notbremsassistent,0.001243

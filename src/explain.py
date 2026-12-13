@@ -1,4 +1,3 @@
-"""Globale und lokale SHAP-Erklärungen für das trainierte LightGBM-Modell."""
 import argparse
 import json
 from pathlib import Path
@@ -16,14 +15,12 @@ from common import ROOT
 
 
 def _price_from_model_output(value: float, params: dict) -> float:
-    """Convert the model's raw prediction to euros when the target is logged."""
     if params["train"]["target_log"]:
         return float(np.exp(value))
     return float(value)
 
 
 def _select_examples(frame: pd.DataFrame, predictions_eur: np.ndarray) -> list[int]:
-    """Pick two distinct test cars whose predicted prices are near €18k and €10k."""
     selected = []
     for target_price in (18_000.0, 10_000.0):
         order = np.argsort(np.abs(predictions_eur - target_price))
@@ -40,7 +37,6 @@ def _select_examples(frame: pd.DataFrame, predictions_eur: np.ndarray) -> list[i
 
 
 def explain(root: Path = ROOT, sample_size: int = 2000, seed: int = 42) -> dict:
-    """Write a global beeswarm and two local waterfall explanations from test data."""
     if sample_size < 1:
         raise ValueError("sample_size must be at least 1")
 
@@ -69,6 +65,33 @@ def explain(root: Path = ROOT, sample_size: int = 2000, seed: int = 42) -> dict:
     plt.tight_layout()
     plt.savefig(output_dir / "shap_summary.png", dpi=180, bbox_inches="tight")
     plt.close()
+
+    importance = pd.DataFrame({
+        "feature": x_global.columns,
+        "mean_abs_shap_log_price": np.abs(global_values.values).mean(axis=0),
+    }).sort_values("mean_abs_shap_log_price", ascending=False, kind="stable")
+    importance.to_csv(
+        output_dir / "shap_importance.csv",
+        index=False,
+        float_format="%.6f",
+        lineterminator="\n",
+    )
+    top_importance = importance.head(20).sort_values(
+        "mean_abs_shap_log_price", ascending=True
+    )
+    figure, axis = plt.subplots(figsize=(10, 7))
+    axis.barh(
+        top_importance["feature"],
+        top_importance["mean_abs_shap_log_price"],
+        color="#327da8",
+    )
+    axis.set_title("Globale SHAP-Wichtigkeit: mittlerer absoluter Beitrag")
+    axis.set_xlabel("Mittlerer absoluter SHAP-Beitrag auf der Log-Preisskala")
+    axis.grid(axis="x", alpha=0.2)
+    axis.set_axisbelow(True)
+    figure.tight_layout()
+    figure.savefig(output_dir / "shap_importance_bar.png", dpi=180, bbox_inches="tight")
+    plt.close(figure)
 
     raw_predictions = np.asarray(model.predict(x_test, raw_score=True), dtype=float)
     predictions_eur = np.exp(raw_predictions) if params["train"]["target_log"] else raw_predictions
@@ -106,6 +129,8 @@ def explain(root: Path = ROOT, sample_size: int = 2000, seed: int = 42) -> dict:
         "seed": seed,
         "target_log": bool(params["train"]["target_log"]),
         "global_plot": "shap_summary.png",
+        "global_importance_plot": "shap_importance_bar.png",
+        "global_importance_csv": "shap_importance.csv",
         "examples": examples,
     }
     (output_dir / "shap_examples.json").write_text(
@@ -117,7 +142,7 @@ def explain(root: Path = ROOT, sample_size: int = 2000, seed: int = 42) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser()
     parser.add_argument("--sample-size", type=int, default=2000,
                         help="Anzahl Testbeispiele für die globale Summary (Standard: 2000)")
     parser.add_argument("--seed", type=int, default=42,

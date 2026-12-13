@@ -1,0 +1,162 @@
+{
+  "model": "models/lgbm.joblib",
+  "evaluation_split": "test",
+  "n_test": 10999,
+  "overall_mae_eur": 3134.91,
+  "overall_medae_eur": 1596.21,
+  "overall_p90_abs_error_eur": 6654.43,
+  "overall_mape_percent": 14.95,
+  "overall_mean_signed_error_eur": -434.23,
+  "group_metrics_csv": "lgbm_group_metrics.csv",
+  "portal_by_price_segment_csv": "lgbm_portal_by_price_segment.csv",
+  "mae_plot": "mae_by_group.png",
+  "mape_plot": "mape_by_group.png",
+  "min_group_size_for_ranked_findings": 30,
+  "price_segment_bins_eur": [
+    0,
+    5000,
+    15000,
+    30000,
+    null
+  ],
+  "top_groups_by_mae": [
+    {
+      "group_type": "Marke",
+      "group": "Bentley",
+      "n": 123,
+      "mae_eur": 14070.2,
+      "mae_gap_vs_overall_eur": 10935.28
+    },
+    {
+      "group_type": "Marke",
+      "group": "Porsche",
+      "n": 119,
+      "mae_eur": 10820.4,
+      "mae_gap_vs_overall_eur": 7685.48
+    },
+    {
+      "group_type": "Karosserie",
+      "group": "SportsCar",
+      "n": 204,
+      "mae_eur": 7813.07,
+      "mae_gap_vs_overall_eur": 4678.16
+    },
+    {
+      "group_type": "Marke",
+      "group": "Mercedes-Benz",
+      "n": 123,
+      "mae_eur": 7338.31,
+      "mae_gap_vs_overall_eur": 4203.39
+    },
+    {
+      "group_type": "Marke",
+      "group": "Land Rover",
+      "n": 511,
+      "mae_eur": 6582.56,
+      "mae_gap_vs_overall_eur": 3447.64
+    }
+  ],
+  "top_groups_by_mape": [
+    {
+      "group_type": "Preissegment",
+      "group": "unter 5.000 €",
+      "n": 993,
+      "mape_percent": 40.69,
+      "mape_gap_vs_overall_pp": 25.74
+    },
+    {
+      "group_type": "Kraftstoff",
+      "group": "Sonstige",
+      "n": 33,
+      "mape_percent": 24.37,
+      "mape_gap_vs_overall_pp": 9.42
+    },
+    {
+      "group_type": "Karosserie",
+      "group": "Van",
+      "n": 352,
+      "mape_percent": 23.29,
+      "mape_gap_vs_overall_pp": 8.34
+    },
+    {
+      "group_type": "Marke",
+      "group": "Mercedes-Benz",
+      "n": 123,
+      "mape_percent": 21.82,
+      "mape_gap_vs_overall_pp": 6.87
+    },
+    {
+      "group_type": "Marke",
+      "group": "Opel",
+      "n": 127,
+      "mape_percent": 21.59,
+      "mape_gap_vs_overall_pp": 6.64
+    }
+  ],
+  "top_overpredict_groups": [
+    {
+      "group_type": "Preissegment",
+      "group": "unter 5.000 €",
+      "n": 993,
+      "mean_signed_error_eur": 742.5
+    },
+    {
+      "group_type": "Kraftstoff",
+      "group": "LPG",
+      "n": 81,
+      "mean_signed_error_eur": 518.83
+    },
+    {
+      "group_type": "Kraftstoff",
+      "group": "Sonstige",
+      "n": 33,
+      "mean_signed_error_eur": 507.02
+    },
+    {
+      "group_type": "Marke",
+      "group": "Suzuki",
+      "n": 136,
+      "mean_signed_error_eur": 413.16
+    },
+    {
+      "group_type": "Preissegment",
+      "group": "5.000–14.999 €",
+      "n": 2630,
+      "mean_signed_error_eur": 326.44
+    }
+  ],
+  "top_underpredict_groups": [
+    {
+      "group_type": "Preissegment",
+      "group": "ab 30.000 €",
+      "n": 3038,
+      "mean_signed_error_eur": -2106.32
+    },
+    {
+      "group_type": "Marke",
+      "group": "Land Rover",
+      "n": 511,
+      "mean_signed_error_eur": -1461.02
+    },
+    {
+      "group_type": "Marke",
+      "group": "Alfa Romeo",
+      "n": 107,
+      "mean_signed_error_eur": -1251.64
+    },
+    {
+      "group_type": "Marke",
+      "group": "Honda",
+      "n": 117,
+      "mean_signed_error_eur": -1089.74
+    },
+    {
+      "group_type": "Marke",
+      "group": "Mercedes-Benz",
+      "n": 123,
+      "mean_signed_error_eur": -1081.09
+    }
+  ],
+  "small_group_count": 10,
+  "interpretation": "Fehlerunterschiede zwischen Fahrzeuggruppen, keine Personen-Fairnessmessung. Die Stichprobe ist je Marke begrenzt und nicht marktrepräsentativ; kleine Gruppen sind deskriptiv und ihre Kennzahlen schwanken stärker. MAPE gewichtet günstige Fahrzeuge relativ stärker; gemeinsam mit MAE interpretieren."
+}
