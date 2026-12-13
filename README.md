@@ -271,9 +271,26 @@ Trainingsdaten. Er liegt nicht im Repo (548 MB); nach `data/raw/autoscout24_data
 unseres Laufs steht in `reports/drift_extern.json`. Nach unseren Filtern (DE, keine Neuwagen, Preis, Baujahr, km)
 bleiben 44 701 Zeilen. Das Modell schätzt dort im Mittel 13,1 % zu niedrig, der MAPE steigt von 14,9 % auf 18,3 %
 (MAE 9 563 € bei einem deutlich teureren Fahrzeugmix). Der Bias-Alarm löst aus, der MAPE-Alarm nicht (Faktor 1,22).
-Die Ursachen lassen sich mit diesem Vergleich nicht trennen: anderes Preisniveau, die Fahrzeuge waren beim Inserat
-ein Jahr jünger als das Modell annimmt (`reference_year` 2026), anderer Markenmix (vor allem Premium), und die
-englischen Ausstattungsnamen passen nicht zu unseren (Ausstattung gilt als nicht angegeben).
+
+Die 13,1 % sind nicht alles Markt-Drift. Aufschlüsselung (Zusatzrechnung vom 13.12.2026, nicht additiv):
+
+| Vergleich | MAPE | Mittlere Abweichung |
+|-----------|-----:|--------------------:|
+| Testsplit, wie er ist | 14,9 % | +0,4 % |
+| Testsplit ohne Ausstattung (fairer Vergleich, gibt das Skript mit aus) | 16,9 % | +5,3 % |
+| Plan B, wie gerechnet (ohne Ausstattung) | 18,3 % | +13,1 % |
+| Plan B, Baujahr um 1 erhöht (Alter wie beim Inserat 2025) | 15,7 % | +6,8 % |
+
+- **Fehlende Ausstattung (rund 5 Punkte):** Die englischen Ausstattungsnamen passen nicht zu unseren, die Ausstattung
+  gilt als nicht angegeben. Das ist ein Artefakt des Vergleichs, kein Markt-Drift. Gegen den fairen Vergleich bleiben
+  rund 8 Punkte Abweichung, das liegt unter der Alarm-Schwelle von 10 %.
+- **Zeitversatz (rund 6 Punkte):** Das Modell rechnet das Fahrzeugalter fest gegen `reference_year` 2026. Die Fahrzeuge
+  waren beim Inserat 2025 ein Jahr jünger und entsprechend teurer. Das ist echter Drift über die Zeit und träfe das
+  Modell genauso, wenn es 2027 unverändert weiterliefe.
+- **Rest:** Preisniveau und Markenmix (vor allem Premium, Medianpreis rund 43 000 € statt 21 000 €).
+
+Fazit: Der Alarm ist im Betrieb berechtigt, denn die Schätzungen auf diesen Daten sind um mehr als 10 % verzerrt.
+Rund ein Drittel davon geht aber auf die fehlende Ausstattung zurück. Als Marktverschiebung belegt sind etwa 8 Punkte.
 
 Die simulierten Szenarien zeigen dagegen nur Eingabe-Drift: Bei `elektro` verschieben sich alle Merkmale, der
 Preisfehler bleibt aber unauffällig. Eingabe-Drift ist ein Frühwarnsignal, kein Beweis für schlechtere Preise.

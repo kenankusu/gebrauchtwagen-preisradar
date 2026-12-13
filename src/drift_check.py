@@ -140,8 +140,17 @@ def quality_check(current: pd.DataFrame, params: dict) -> dict | None:
     if len(priced) < cfg["min_rows"]:
         return None
     reference_mape = read_json("reports/lgbm/metrics.json")["test"]["mape"]
-    return residual_report(priced[target], predict_prices(priced, params), reference_mape,
-                           cfg["max_mape_ratio"], cfg["max_median_error_pct"])
+    report = residual_report(priced[target], predict_prices(priced, params), reference_mape,
+                             cfg["max_mape_ratio"], cfg["max_median_error_pct"])
+    equipment = params["columns"]["equipment"]
+    if (priced[equipment] == "[]").all():
+        # Fairer Vergleich: Fehlt die Ausstattung in allen aktuellen Daten, ist das Modell schon deshalb schlechter.
+        # Referenz dafür ist der Testsplit, dem die Ausstattung ebenfalls genommen wird.
+        test = pd.read_parquet(ROOT / cfg["current"]).assign(**{equipment: "[]"})
+        fair = residual_report(test[target], predict_prices(test, params), reference_mape,
+                               cfg["max_mape_ratio"], cfg["max_median_error_pct"])
+        report["test_without_equipment"] = {"mape": fair["mape"], "median_error_pct": fair["median_error_pct"]}
+    return report
 
 
 # ---------- Aktuelle Daten laden ----------
@@ -215,6 +224,10 @@ def print_report(name: str, report: dict) -> None:
     if quality:
         print(f"Preise ({quality['rows']} Zeilen mit Preis): MAE {quality['mae']:.0f} EUR, MAPE {quality['mape']:.1f} % "
               f"(Test: {quality['reference_mape']:.1f} %), mittlere Abweichung {quality['median_error_pct']:+.1f} %")
+        fair = quality.get("test_without_equipment")
+        if fair:
+            print(f"Zum Vergleich, Test ohne Ausstattung: MAPE {fair['mape']:.1f} %, mittlere Abweichung "
+                  f"{fair['median_error_pct']:+.1f} % (aktuelle Daten haben keine Ausstattung)")
         verdict = "RESIDUAL-DRIFT" if quality["drift"] else "kein Residual-Drift"
         print(f"Preise: {verdict} (MAPE ist das {quality['mape_ratio']:.2f}-Fache des Testfehlers, Schwelle "
               f"{quality['max_mape_ratio']}; mittlere Abweichung, Schwelle +/-{quality['max_median_error_pct']} %)")

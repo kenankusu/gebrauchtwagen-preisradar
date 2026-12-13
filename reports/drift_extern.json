@@ -63,6 +63,10 @@
     "drift": true,
     "reasons": [
       "bias"
-    ]
+    ],
+    "test_without_equipment": {
+      "mape": 16.94,
+      "median_error_pct": 5.27
+    }
   }
 }
