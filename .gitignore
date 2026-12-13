@@ -1,10 +1,13 @@
 # data/ ignorieren, aber die DVC-Zeigerdateien versionieren
 data/**
 !data/**/
+!data/.gitignore
 !data/**/*.dvc
 mlruns/
 mlflow.db
 .venv/
+.env
+logs/
 __pycache__/
 *.parquet
 .pytest_cache/

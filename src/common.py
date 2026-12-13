@@ -94,7 +94,7 @@ def start_run(name: str):
     return run
 
 
-def evaluate_and_log(name: str, predict, params: dict, features: list, frames: dict, log_model) -> dict:
+def evaluate_and_log(name: str, predict, params: dict, features: list, frames: dict, log_model, additional_metrics: dict | None = None) -> dict:
     """Ein Trainingslauf: Metriken auf calib und (einmal) test, CSVs, metrics.json, MLflow."""
     import mlflow
 
@@ -104,6 +104,8 @@ def evaluate_and_log(name: str, predict, params: dict, features: list, frames: d
     for split in ("calib", "test"):
         preds[split] = predict(frames[split])
         result[split] = metrics(frames[split][target], preds[split])
+    if additional_metrics:
+        result.update(additional_metrics)
 
     test = frames["test"]
     err = np.abs(test[target].to_numpy() - preds["test"])
@@ -115,7 +117,14 @@ def evaluate_and_log(name: str, predict, params: dict, features: list, frames: d
 
     with start_run(name) as run:
         mlflow.log_params({"model_type": name, "seed": p["seed"], "n_features": len(features), **params})
-        mlflow.log_metrics({f"{s}_{k}": v for s, m in result.items() for k, v in m.items()})
+        logged_metrics = {
+            f"{s}_{k}": v
+            for s, m in result.items()
+            if isinstance(m, dict)
+            for k, v in m.items()
+            if isinstance(v, (int, float))
+        }
+        mlflow.log_metrics(logged_metrics)
         for file in ("mae_make.csv", "mae_body_type.csv", "features.json"):
             mlflow.log_artifact(str(ROOT / out / file))
         log_model()

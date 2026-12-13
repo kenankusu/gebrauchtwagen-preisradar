@@ -8,5 +8,13 @@
     "mae": 3134.91,
     "mape": 14.95,
     "medae": 1596.21
+  },
+  "price_interval": {
+    "nominal_coverage": 0.8,
+    "mean_width_eur": 8319.28,
+    "test_row_coverage": 0.6994,
+    "test_group_coverage": 0.6908,
+    "test_rows": 10999,
+    "test_groups": 10344
   }
 }

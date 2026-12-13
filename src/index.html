@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gebrauchtwagen-Preisradar</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f3f5f8; }
+    body { max-width: 760px; margin: 2rem auto; padding: 0 1rem; }
+    main { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 20px #17203312; }
+    h1 { margin-top: 0; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+    label { display: grid; gap: .35rem; font-weight: 600; }
+    input, select, button { box-sizing: border-box; width: 100%; padding: .65rem; font: inherit; }
+    fieldset { grid-column: 1 / -1; border: 1px solid #ccd3de; border-radius: 8px; }
+    fieldset label { display: inline-flex; margin: .35rem .75rem .35rem 0; font-weight: 400; }
+    fieldset input { width: auto; }
+    button { grid-column: 1 / -1; color: white; background: #174ea6; border: 0; border-radius: 8px; cursor: pointer; }
+    #result { margin-top: 1.25rem; }
+    #result:empty { display: none; }
+    .warning { color: #744b00; }
+    .error { color: #a32121; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Gebrauchtwagen-Preisradar</h1>
+    <p>Schätzung als Orientierung, keine Kaufempfehlung oder Preisgarantie.</p>
+    <form id="estimate-form">
+      <label>Marke<select id="make" required></select></label>
+      <label>Modell<select id="model" required></select></label>
+      <label>Erstzulassungsjahr<input name="first_registration_year" type="number" min="1996" max="2026" value="2018" required></label>
+      <label>Kilometerstand<input name="mileage_km" type="number" min="0" max="500000" value="80000" required></label>
+      <label>Leistung (kW), optional<input name="power_kw" type="number" min="10" step="any"></label>
+      <label>Kraftstoff<select id="fuel_type"><option value="">Keine Angabe</option></select></label>
+      <label>Getriebe<select id="transmission"><option value="">Keine Angabe</option></select></label>
+      <label>Karosserie<select id="body_type"><option value="">Keine Angabe</option></select></label>
+      <label>Angebotspreis (€), optional<input name="asking_price_eur" type="number" min="500" max="200000" step="any"></label>
+      <fieldset><legend>Ausstattung (Top-Merkmale)</legend><div id="equipment"></div></fieldset>
+      <button type="submit">Preis schätzen</button>
+    </form>
+    <section id="result" aria-live="polite"></section>
+  </main>
+  <script>
+    const form = document.querySelector("#estimate-form");
+    const result = document.querySelector("#result");
+    const make = document.querySelector("#make");
+    const model = document.querySelector("#model");
+    const specs = {};
+
+    function fillSelect(select, values, placeholder) {
+      select.replaceChildren(new Option(placeholder, ""));
+      for (const value of values) select.add(new Option(value, value));
+    }
+
+    async function loadOptions() {
+      const response = await fetch("/options");
+      if (!response.ok) throw new Error("Auswahlwerte konnten nicht geladen werden.");
+      Object.assign(specs, await response.json());
+      fillSelect(make, specs.makes, "Marke auswählen");
+      fillSelect(document.querySelector("#fuel_type"), specs.fuel_types, "Keine Angabe");
+      fillSelect(document.querySelector("#transmission"), specs.transmissions, "Keine Angabe");
+      fillSelect(document.querySelector("#body_type"), specs.body_types, "Keine Angabe");
+      const equipment = document.querySelector("#equipment");
+      for (const name of specs.equipment) {
+        const label = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.name = "equipment";
+        checkbox.value = name;
+        label.append(checkbox, document.createTextNode(name));
+        equipment.append(label);
+      }
+    }
+
+    make.addEventListener("change", () => {
+      fillSelect(model, specs.models_by_make[make.value] || [], "Modell auswählen");
+    });
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      result.className = "";
+      result.textContent = "Schätzung wird berechnet …";
+      const data = new FormData(form);
+      const askingPrice = data.get("asking_price_eur");
+      const power = data.get("power_kw");
+      const payload = {
+        make: make.value,
+        model: model.value,
+        first_registration_year: Number(data.get("first_registration_year")),
+        mileage_km: Number(data.get("mileage_km")),
+        power_kw: power ? Number(power) : null,
+        fuel_type: data.get("fuel_type") || null,
+        transmission: data.get("transmission") || null,
+        body_type: data.get("body_type") || null,
+        equipment: data.getAll("equipment"),
+        ...(askingPrice ? { asking_price_eur: Number(askingPrice) } : {})
+      };
+      try {
+        const response = await fetch("/estimate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const answer = await response.json();
+        if (!response.ok) throw new Error(answer.detail || "Die Anfrage ist fehlgeschlagen.");
+        result.replaceChildren();
+        const heading = document.createElement("h2");
+        heading.textContent = `Schätzung: ${answer.estimated_price_eur.toLocaleString("de-DE")} €`;
+        result.append(heading);
+        const range = document.createElement("p");
+        range.textContent = `Preisband (nominal ${answer.price_range.coverage_percent}%): ${answer.price_range.lower_eur.toLocaleString("de-DE")}–${answer.price_range.upper_eur.toLocaleString("de-DE")} €`;
+        result.append(range);
+        const valuation = document.createElement("p");
+        valuation.textContent = answer.valuation
+          ? `Angebot: ${answer.valuation.status}, ${answer.valuation.asking_vs_estimate_pct}% gegenüber der Schätzung.`
+          : "Ohne Angebotspreis keine Bewertung des Angebots.";
+        result.append(valuation);
+        for (const warning of answer.warnings) {
+          const note = document.createElement("p");
+          note.className = "warning";
+          note.textContent = `Hinweis: ${warning}`;
+          result.append(note);
+        }
+        const explanationHeading = document.createElement("h3");
+        explanationHeading.textContent = "Einflussreiche Merkmale";
+        result.append(explanationHeading);
+        const explanation = document.createElement("ul");
+        for (const item of answer.explanation) {
+          const entry = document.createElement("li");
+          entry.textContent = `${item.feature}: ${item.direction} den Modellpreis (Beitrag ${item.contribution_log_price} auf der Log-Skala)`;
+          explanation.append(entry);
+        }
+        result.append(explanation);
+      } catch (error) {
+        result.className = "error";
+        result.textContent = error.message;
+      }
+    });
+
+    loadOptions().catch(error => {
+      result.className = "error";
+      result.textContent = error.message;
+    });
+  </script>
+</body>
+</html>
