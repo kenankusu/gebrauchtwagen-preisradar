@@ -1,0 +1,17 @@
+{
+  "image": "shap_x3m_error.png",
+  "source_split": "data/split/test.parquet",
+  "test_row": 139,
+  "make": "BMW",
+  "model": "X3 M",
+  "first_registration_year": 2021,
+  "mileage_km": 78000,
+  "power_kw": 375.0,
+  "fuel_type": "Benzin",
+  "actual_price_eur": 4990.0,
+  "predicted_price_eur": 50082.08,
+  "absolute_error_eur": 45092.08,
+  "signed_error_eur": 45092.08,
+  "note": "SHAP-Beiträge summieren sich auf der Log-Preisskala. Ungewöhnlich niedriger Inseratspreis; möglicher Tippfehler/Datensatzfehler.",
+  "base_value_log_price": 9.830918115213205
+}\n

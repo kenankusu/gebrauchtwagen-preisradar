@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Model Card – Gebrauchtwagen-Preisradar</title>
+<style>
+@page { size: A4; margin: 17mm 16mm 18mm; }
+body { font: 10pt/1.35 Arial, sans-serif; color: #17243b; }
+h1 { font-size: 19pt; color: #174b93; margin: 0 0 12pt; }
+h2 { font-size: 13pt; color: #174b93; margin: 16pt 0 6pt; page-break-after: avoid; }
+p { margin: 4pt 0 7pt; }
+table { width: 100%; border-collapse: collapse; margin: 7pt 0 12pt; font-size: 8.2pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+td, th { border: 1px solid #aebbd0; padding: 4pt; vertical-align: top; }
+th { background: #e8eff8; text-align: left; }
+figure { margin: 10pt 0 18pt; page-break-inside: avoid; }
+figure img { display: block; max-width: 100%; max-height: 225mm; margin: auto; object-fit: contain; }
+figcaption { color: #536176; font-size: 9pt; margin-top: 5pt; }
+.page-break { page-break-before: always; }
+.source { font-size: 9pt; }
+a { color: #174b93; text-decoration: none; }
+</style></head><body><h1>Model Card</h1>
+<table><tr><td>Gruppe</td><td>G2</td><td>Datum</td><td>13.12.2026</td></tr><tr><td>Projekttitel</td><td>Gebrauchtwagen-Preisradar</td><td>Version</td><td></td></tr><tr><td>Verantwortlich (H)</td><td>Artur Hein, Dominik Mioska, Kenan Kusu, Jakob Czolbe</td><td>Repository</td><td>https://github.com/kenankusu/gebrauchtwagen-preisradar</td></tr></table>
+<h2>1  Modelldetails</h2>
+<table><tr><td>Modelltyp / Architektur</td><td>LightGBM Gradient Boosting, log-Preis; separate 10./90.-Quantilmodelle</td></tr><tr><td>Basismodell und Gewichte</td><td>Kein Basismodell; tabellarisches Modell auf Projektmerkmalen</td></tr><tr><td>Parameterzahl / Modellgröße</td><td>1.332 Bäume / 41 Merkmale; Joblib 9.429.337 Bytes</td></tr><tr><td>Eingabe → Ausgabe</td><td>Fahrzeugmerkmale → Preisschätzung (€) + 10.–90.-Quantilband</td></tr><tr><td>Trainingsdatum, Version</td><td>Metriken 10.12.2026; Commit 5e8bb3c, 13.12.2026</td></tr><tr><td>Hardware Training / Inferenz</td><td>Nicht gemessen</td></tr><tr><td>Lizenz des Modells</td><td>LightGBM MIT; Daten CC BY-NC-SA 4.0, nicht-kommerziell</td></tr></table>
+<h2>2  Verwendungszweck</h2>
+<table><tr><td>Vorgesehene Nutzung</td><td>Orientierende Gebrauchtwagenpreis-Schätzung; menschliche Prüfung, keine Automatikentscheidung</td></tr><tr><td>Nutzergruppe</td><td>Privatkäufer und kleine Händler</td></tr><tr><td>Betroffene Personen</td><td>Käufer und Verkäufer können mittelbar bei Preisverhandlungen betroffen sein</td></tr><tr><td>Nicht vorgesehene Nutzung</td><td>Keine Kredit-/Versicherungsbewertung, automatische Preisfestsetzung oder andere Länder/Produkte</td></tr></table>
+<h2>3  Daten</h2>
+<table><tr><td>Datenquelle und Lizenz</td><td>AUTOMARKETAPI.COM, Kaggle, Snapshot Okt. 2026, CC BY-NC-SA 4.0</td></tr><tr><td>Umfang und Aufteilung</td><td>73.347; Train 51.251 / Kalibrierung 11.097 / Test 10.999; gruppiert 70/15/15</td></tr><tr><td>Klassen- bzw. Zielverteilung</td><td>Regression 500–200.000 €; log(price_eur), rechtsschief</td></tr><tr><td>Vorverarbeitung</td><td>DE-/Plausibilitätsfilter, Bereinigung, Deduplizierung, Feature-Engineering; Sellerfelder gelöscht</td></tr><tr><td>Datenqualität</td><td>1.808 Dubletten entfernt; sauberer MAE 3.134,91 € vs. undichter 2.914,97 €; 8,36 % Fahrzeugzwillinge ohne PLZ</td></tr><tr><td>Bekannte Verzerrungen</td><td>Nicht repräsentativer Portal-Snapshot; Gruppen/Marken verschieden groß, Ausstattung/Bodytype fehlend</td></tr><tr><td>Personenbezug / DSGVO</td><td>Rohdaten enthalten Verkäuferfelder; nach Dedup gelöscht. Rechtsgrundlage nicht dokumentiert; nicht abschließend geprüft</td></tr></table>
+<h2>4  Metriken und Evaluationsergebnisse</h2>
+<p>Begründen Sie die Wahl der Hauptmetrik (z. B. Recall statt Accuracy bei seltenen Defekten). Alle Werte auf dem Testsplit, der nur einmal verwendet wurde. Vergleichen Sie immer mit einer einfachen Baseline.</p>
+<p>Hauptmetrik ist MAE in Euro: Sie zeigt den typischen absoluten Preisfehler in verständlicher Einheit und ist weniger ausreißerempfindlich als RMSE. MAPE ergänzt den relativen Fehler, gewichtet aber günstige Fahrzeuge stärker. Testsplit wurde für den abschließenden Vergleich zurückgehalten.</p>
+<table><tr><td>Modell</td><td>MAE (€)</td><td>MAPE (%)</td><td>MedAE (€)</td><td>Latenz</td></tr><tr><td>Baseline</td><td>5.026,78</td><td>30,18</td><td>2.630,50</td><td>nicht gemessen</td></tr><tr><td>LightGBM</td><td>3.134,91</td><td>14,95</td><td>1.596,21</td><td>nicht gemessen</td></tr><tr><td>Random Forest</td><td>3.856,77</td><td>17,89</td><td>1.813,77</td><td>nicht gemessen</td></tr></table>
+<h2>Ergebnisse nach Subgruppen</h2>
+<p>Aufschlüsselung nach relevanten Gruppen oder Bedingungen (z. B. Geschlecht, Altersgruppe, Produktvariante, Beleuchtung, Standort). Wenn nicht möglich: Begründung in Abschnitt 6.</p>
+<table><tr><td>Subgruppe</td><td>Anteil Testdaten</td><td>MAE (€)</td><td>MAPE (%)</td><td>Abw. MAE</td></tr><tr><td>Bentley (n=123)</td><td>1,12 %</td><td>14.070,20</td><td>16,59</td><td>+10.935,28</td></tr><tr><td>Porsche (n=119)</td><td>1,08 %</td><td>10.820,40</td><td>17,53</td><td>+7.685,48</td></tr><tr><td>SportsCar (n=204)</td><td>1,85 %</td><td>7.813,07</td><td>21,45</td><td>+4.678,16</td></tr></table>
+<h2>Fehleranalyse</h2>
+<p>BMW X3 M (2021, 78.000 km, 375 kW): Inserat 4.990 €, Modell 50.082,08 €, Fehler +45.092,08 €. Die hohe Leistung treibt die Schätzung plausibel nach oben; der Inseratspreis wirkt fehlerhaft, ist aber nicht verifiziert. Gruppenfehler sind bei Bentley/Porsche und SportsCars erhöht.</p>
+<h2>5  Erklärbarkeit (XAI)</h2>
+<table><tr><td>Methode</td><td>SHAP TreeExplainer für LightGBM</td></tr><tr><td>Globale Erklärung</td><td>Jahr, kW, km, Modell, Marke; reports/shap_summary.png und shap_importance_bar.png</td></tr><tr><td>Lokale Erklärung</td><td>BMW X3 M: Inserat 4.990 €, Modell 50.082,08 €; Waterfall reports/shap_x3m_error.png</td></tr><tr><td>Interpretation</td><td>Beiträge auf Log-Preisskala, nicht kausal/in Euro; X3-M-kW plausibel, Inseratspreis möglicher Fehler</td></tr></table>
+<h2>6  Fairness</h2>
+<table><tr><td>Relevante Gruppen</td><td>Fahrzeuggruppen, nicht Personen: Marke, Kraftstoff, Karosserie, Preisbereich, Portal</td></tr><tr><td>Metrik(en)</td><td>MAE in €, MAPE in %; Differenz je Gruppe zum Gesamtergebnis</td></tr><tr><td>Ergebnis</td><td>Gesamt MAE 3.134,91 €; Bentley 14.070,20 (n=123), Porsche 10.820,40 (n=119), SportsCar 7.813,07 (n=204)</td></tr><tr><td>Maßnahmen</td><td>Gruppenberichte/Mindest-n=30 implementiert; keine Mitigation trainiert; Datenabdeckung ausbauen</td></tr></table>
+<h2>7  Einordnung nach EU AI Act</h2>
+<p>Gehen Sie die Prüfschritte der Reihe nach durch (Verordnung (EU) 2024/1689). Beziehen Sie sich jeweils auf den konkreten Artikel bzw. Anhang. „Nein“ ist ebenfalls zu begründen.</p>
+<table><tr><td>Prüfschritt</td><td>Ja / Nein</td><td>Begründung mit Fundstelle</td></tr><tr><td>1 Verbotene Praxis? (Art. 5)</td><td>Nein</td><td>Gebrauchtwagen-Preisschätzung; kein verbotener Zweck aus Art. 5.</td></tr><tr><td>2 Sicherheitsbauteil? (Art. 6(1), Anhang I)</td><td>Nein</td><td>Kein Sicherheitsbauteil eines regulierten Produkts.</td></tr><tr><td>3 Anhang III? (Art. 6(2))</td><td>Nein</td><td>Keine dort gelistete Verwendung; keine Kreditwürdigkeit oder Zugang zu wesentlichen Diensten (Anhang III Nr. 5(b)).</td></tr><tr><td>4 Ausnahme Art. 6(3)?</td><td>Nicht einschlägig</td><td>Mangels Einstufung nach Anhang III keine Ausnahmeprüfung erforderlich.</td></tr><tr><td>5 Transparenz Art. 50?</td><td>Ja, Abs. 1</td><td>Webformular interagiert direkt mit natürlichen Personen; Hinweis auf KI ist ab 02.08.2026 erforderlich. Abs. 2 betrifft generierte Medieninhalte und greift nicht.</td></tr><tr><td>6 GPAI (Art. 51 ff.)?</td><td>Nein</td><td>Aufgabenspezifisches LightGBM-Regressionsmodell, kein GPAI-Modell.</td></tr></table>
+<table><tr><td>Ergebnis: Risikoklasse</td><td>Kein Hochrisiko; Art. 50(1)-Transparenzpflicht bei direkter KI-Interaktion</td></tr><tr><td>Rolle Ihrer Organisation</td><td>Projektteam voraussichtlich Anbieter bei Bereitstellung; Betreiber durch Servicebetrieb</td></tr><tr><td>Daraus folgende Pflichten</td><td>Art. 4 KI-Kompetenz; Art. 50(1) Hinweis. Art. 50(2) synthetische Inhalte nicht einschlägig. Keine Art. 9–15 Hochrisiko-Pflichten.</td></tr><tr><td>Umsetzungsstand im Projekt</td><td>UI sagt KI-gestützte Schätzung; Hinweis implementiert. Schulung/Rollen und DSGVO/Lizenz für öffentlichen Einsatz nicht dokumentiert.</td></tr></table>
+<h2>8  Grenzen, Risiken und Empfehlungen</h2>
+<table><tr><td>Bekannte Grenzen</td><td>MAE 3.134,91 €, MAPE 14,95 %; Preisband Testabdeckung 69,94 % statt 80 %; seltene/Premiumautos unsicher</td></tr><tr><td>Risiken im Einsatz</td><td>Fehlschätzung kann Käufer oder Verkäufer bei Preisverhandlung benachteiligen</td></tr><tr><td>Monitoring</td><td>Anfragen/Laufzeit protokolliert; kein Driftmonitoring; MAE/MAPE/Abdeckung und Eingabeverteilung künftig prüfen</td></tr><tr><td>Empfehlungen</td><td>Nur Orientierung, menschliche Prüfung; Lizenz/DSGVO vor öffentlichem Einsatz klären</td></tr></table>
+<h2>Quellen</h2>
+<p>Quellen: AUTOMARKETAPI.COM, European Used Car Market Dataset (100k Listings), Kaggle, CC BY-NC-SA 4.0; LightGBM (MIT); SHAP TreeExplainer; Regulation (EU) 2024/1689, konsolidierte Fassung 27.07.2026, Art. 4–6, 50, Anhang III. Repo-Dateien: reports/lgbm/metrics.json, reports/fairness/, reports/shap_*.png, README.md.</p>
+<div class="page-break"></div>
+<h1>Anlage: SHAP-Abbildungen</h1>
+<figure><img src="../reports/shap_summary.png"><figcaption>Globale SHAP summary: Merkmalsbeitraege im Testsample.</figcaption></figure>
+<figure><img src="../reports/shap_importance_bar.png"><figcaption>Mittlere absolute SHAP-Beitraege auf der Log-Preisskala.</figcaption></figure>
+<figure><img src="../reports/shap_x3m_error.png"><figcaption>BMW X3 M: Inserat 4.990 EUR, Modell 50.082,08 EUR, Testzeile 139.</figcaption></figure>
+<div class='page-break'></div>
+<h1>EU AI Act: Detailprüfung</h1>
+<p>Prüfstand: 13.12.2026. Diese projektbezogene Einordnung folgt der konsolidierten Verordnung (EU) 2024/1689 vom 27.07.2026 und der derzeit beschriebenen Nutzung: Preisorientierung für Privatkäufer und kleine Händler in Deutschland. Sie ersetzt keine Rechtsberatung. Eine Zweckänderung, insbesondere Kredit-, Versicherungs- oder Anspruchsentscheidungen, erfordert eine neue Prüfung.</p>
+<h2>Zweckbestimmung</h2>
+<p>Das LightGBM-Modell schätzt anhand von Inseratsmerkmalen einen Orientierungswert für den Angebotspreis eines deutschen Gebrauchtwagens. Eine Person prüft das Ergebnis und trifft die Kauf- oder Verkaufsentscheidung selbst. Das System nimmt keine automatische Entscheidung über Zugang zu Finanzierung, Versicherung, Beschäftigung, öffentlichen Leistungen oder anderen wesentlichen Diensten.</p>
+<h2>Einstufung der Reihe nach</h2>
+<table><tr><th>Prüfschritt</th><th>Ergebnis</th><th>Begründung</th></tr>
+<tr><td>Verbotene Praxis, Art. 5</td><td>Nein</td><td>Die Zweckbestimmung ist eine Fahrzeugpreis-Schätzung; die in Art. 5 beschriebenen verbotenen Praktiken sind nicht vorgesehen.</td></tr>
+<tr><td>Sicherheitsbauteil eines Produkts, Art. 6(1), Anhang I</td><td>Nein</td><td>Das Modell ist kein Sicherheitsbauteil eines in Anhang I geregelten Produkts.</td></tr>
+<tr><td>Hochrisikobereich, Art. 6(2), Anhang III</td><td>Nein</td><td>Die bestimmungsgemäße Fahrzeugbewertung fällt in keinen der gelisteten Bereiche. Insbesondere wird keine Kreditwürdigkeit natürlicher Personen bewertet (Anhang III Nr. 5(b)); ein Fahrzeugpreis ist nicht selbst eine Entscheidung über Zugang zu einem wesentlichen Dienst.</td></tr>
+<tr><td>Ausnahme, Art. 6(3)</td><td>Nicht einschlägig</td><td>Die Ausnahme betrifft bestimmte Systeme, die grundsätzlich unter Anhang III fallen. Nach der beschriebenen Zweckbestimmung wird das System dort nicht gelistet.</td></tr>
+<tr><td>Transparenz, Art. 50</td><td>Ja, Absatz 1 prüfen und umsetzen</td><td>Das Webformular nimmt Eingaben von Menschen entgegen und gibt eine KI-gestützte Schätzung aus. Die Interaktion sollte klar als KI-gestützt erkennbar sein. Der Hinweis wurde in der Oberfläche ergänzt. Absatz 2 zu maschinenlesbarer Kennzeichnung synthetischer Audio-, Bild-, Video- oder Textinhalte greift bei dieser numerischen Preisschätzung nicht.</td></tr>
+<tr><td>GPAI-Modell, Art. 51 ff.</td><td>Nein</td><td>LightGBM ist ein auf einen spezifischen Zweck trainiertes Regressionsmodell und wird nicht als Modell mit allgemeinem Verwendungszweck eingesetzt.</td></tr>
+<p>Ergebnis: kein Hochrisiko-KI-System für die festgelegte Zweckbestimmung. Es bestehen Transparenzpflichten nach Art. 50(1), soweit das System direkt mit natürlichen Personen interagiert. Art. 50 gilt ab 02.08.2026. Der Hinweis in der Oberfläche lautet jetzt: „KI-gestützte Schätzung als Orientierung, keine Kaufempfehlung oder Preisgarantie.“</p>
+<h2>Rollen und Pflichten</h2>
+<p>Wer ein KI-System entwickelt oder entwickeln lässt und unter eigenem Namen in Verkehr bringt oder in Betrieb nimmt, kann nach Art. 3 Nr. 3 Anbieter sein. Wer das System unter eigener Verantwortung nutzt, ist Betreiber nach Art. 3 Nr. 4. Für eine Kursdemo ist die genaue rechtliche Rolle abhängig davon, wer das System tatsächlich bereitstellt und betreibt; diese Rollenverteilung ist im Projekt nicht formal dokumentiert.</p>
+<p>Art. 4 verlangt von Anbietern und Betreibern Maßnahmen, damit das mit Betrieb und Nutzung befasste Personal über ein ausreichendes Maß an KI-Kompetenz verfügt. Die angepasste Oberfläche setzt den geplanten Art.-50(1)-Hinweis um. Schulungsnachweise, eine formale Rollenfestlegung und ein Verfahren zur laufenden Überprüfung sind im Repository nicht belegt. Da das System nach der Zweckbestimmung kein Hochrisikosystem ist, gelten die besonderen Pflichten der Art. 9–15 für Hochrisikosysteme hier nicht aufgrund dieser Einstufung.</p>
+<h2>Projektgrenzen, die getrennt vom AI Act zu beachten sind</h2>
+<p class='source'>• Die Datenquelle steht unter CC BY-NC-SA 4.0. Der Datensatz ist daher nicht als Grundlage für eine kommerzielle Bereitstellung freigegeben; eine solche Nutzung benötigt eine kompatible Datenlizenz.</p>
+<p class='source'>• Verkäuferangaben sind in der Rohquelle enthalten. Der Modellierungsdatensatz entfernt diese Felder nach der Deduplizierung; eine dokumentierte Rechtsgrundlage für die Rohdatenverarbeitung und eine vollständige DSGVO-Prüfung liegen nicht vor.</p>
+<p class='source'>• Die Erklärung ist keine Garantie für Marktwert, Fahrzeugzustand oder Verkehrswert. Die Testabdeckung des nominalen 80-%-Preisintervalls beträgt 69,94 %.</p>
+<p class='source'>• Zweckänderungen können die Einordnung verändern. Eine Bewertung der Kreditwürdigkeit oder des Zugangs zu Finanzdienstleistungen muss insbesondere mit Anhang III Nr. 5(b) neu beurteilt werden.</p>
+<h2>Rechtsquellen</h2>
+<p class='source'>• <a href="https://eur-lex.europa.eu/eli/reg/2024/1689">Verordnung (EU) 2024/1689, konsolidierte Fassung vom 27.07.2026</a></p>
+<p class='source'>• <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02024R1689-20260727">Artikel 50, Transparenzpflichten</a></p>
+<p class='source'>• <a href="https://digital-strategy.ec.europa.eu/en/faqs/transparency-obligations-under-article-50-ai-act">Europäische Kommission: Transparenzpflichten nach Artikel 50 und Anwendungsbeginn</a></p>
+<p class='source'>• <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02024R1689-20260727">Anhang III, Hochrisikobereiche</a></p>
+</table></body></html>
