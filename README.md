@@ -217,6 +217,14 @@ Nach `uv run dvc repro` erzeugt `uv run python src/fairness.py` Fehlerkennzahlen
 `reports/fairness/lgbm_portal_by_price_segment.csv` vergleicht die Portale innerhalb derselben Preisbereiche. Die Grafiken `reports/fairness/mae_by_group.png` und `reports/fairness/mape_by_group.png` zeigen den Gesamtfehler als Referenzlinie und die Fallzahl je Gruppe. Gruppen mit weniger als 30 Testfaellen sind in den Grafiken ausgeblendet.
 
 Die Analyse beschreibt Fehlerunterschiede zwischen Fahrzeuggruppen, keine Personen-Fairness. Das Portal dient nur der Auswertung und ist kein Modellmerkmal. Die Stichprobe ist je Marke begrenzt und nicht marktrepraesentativ. MAPE daher zusammen mit MAE und Fallzahl interpretieren.
+
+## Model Card und EU AI Act
+
+Die ausgefüllte [Model Card als PDF](docs/ModelCard.pdf) und als [bearbeitbare DOCX](docs/ModelCard.docx) dokumentiert Zweck, Daten, Metriken, XAI, Fairness, Grenzen und die Prüfung nach der Verordnung (EU) 2024/1689. Die ausführlichere [EU-AI-Act-Prüfung](docs/EU_AI_Act.md) begründet die Risikoeinstufung und Art.-50-Transparenzpflicht. Der Hinweis auf die KI-gestützte Preisschätzung wird in der Demo-Oberfläche angezeigt.
+
+Der auffällige X3-M-Fehlerfall liegt mit [SHAP-Waterfall](reports/shap_x3m_error.png) und [Falldaten](reports/shap_x3m_error.json) vor. Er stammt aus Testzeile 139: Angebot 4.990 €, Modellschätzung 50.082,08 €. Die ungewöhnliche Inseratsangabe ist nicht verifiziert.
+
+Die Model Card lässt sich mit `powershell -ExecutionPolicy Bypass -File docs/export_model_card.ps1` aus der mitgelieferten Vorlage `docs/AKE_Vorlage_ModelCard.docx` neu erzeugen. Das Skript setzt Microsoft Edge für den PDF-Export voraus.
 ## Offene Punkte
 
 - Portalübergreifende Zwillinge (siehe Restrisiko), z. B. zusätzlich ohne PLZ gruppieren und die Wirkung messen.
