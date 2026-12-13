@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from common import load_params
-from drift_check import drift_report, psi, read_request_log, shares
+from drift_check import drift_report, load_external, psi, read_request_log, residual_report, shares
 
 CFG = load_params()["drift"]
 
@@ -61,3 +61,52 @@ def test_request_log_keeps_only_successful_estimates(tmp_path):
     log.write_text("\n".join(json.dumps(line) for line in lines), encoding="utf-8")
     logged = read_request_log(log)
     assert len(logged) == 1 and logged.loc[0, "make"] == "BMW"
+
+
+def prices(n=2000, seed=0):
+    return np.random.default_rng(seed).uniform(5000, 60000, n)
+
+
+def test_residuals_like_test_error_no_alarm():
+    y = prices()
+    noise = np.random.default_rng(1).normal(1.0, 0.15, len(y))
+    report = residual_report(y, y * noise, reference_mape=12.0, max_ratio=1.5, max_bias_pct=10)
+    assert report["drift"] is False and report["reasons"] == []
+
+
+def test_systematic_underestimate_raises_alarm():
+    y = prices()
+    report = residual_report(y, y * 0.85, reference_mape=15.0, max_ratio=1.5, max_bias_pct=10)
+    assert report["drift"] is True and report["reasons"] == ["bias"]
+    assert report["median_error_pct"] > 10  # Modell schätzt zu niedrig -> positives Vorzeichen
+
+
+def test_larger_scatter_raises_alarm():
+    y = prices()
+    noise = np.random.default_rng(1).normal(1.0, 0.45, len(y))
+    report = residual_report(y, y * noise, reference_mape=12.0, max_ratio=1.5, max_bias_pct=10)
+    assert "mape" in report["reasons"]
+
+
+def test_external_data_is_mapped_and_filtered(tmp_path):
+    rows = pd.DataFrame({
+        "price": [20000, 30000, 25000, 999999],
+        "make": ["BMW"] * 4, "model": ["320"] * 4,
+        "mileage_km_raw": [50000, 10, 70000, 1000],
+        "registration_date": ["2020-05-01", "2025-01-01", "2019-03-01", "2024-01-01"],
+        "body_type": ["Sedan", "Coupe", "Sedan", "Sedan"],
+        "power_kw": [135.0, 135.0, 5.0, 135.0],
+        "transmission": ["Automatic", "Manual", "Automatic", "Automatic"],
+        "fuel_category": ["Gasoline", "Electric", "Diesel", "Diesel"],
+        "is_new": [False, True, False, False],
+        "country_code": ["DE", "DE", "DE", "DE"],
+    })
+    path = tmp_path / "plan_b.csv"
+    rows.to_csv(path, index=False)
+    params = load_params()
+    params["drift"]["external"]["path"] = str(path)
+    out = load_external(params)
+    assert len(out) == 2                                   # Neuwagen und Preis über der Grenze fallen raus
+    assert out.loc[0, "fuel_type"] == "Benzin" and out.loc[0, "transmission"] == "Automatik"
+    assert out.loc[0, "body_type"] == "Limousine" and out.loc[0, "first_registration_year"] == 2020
+    assert pd.isna(out.loc[1, "power_kw"])                 # 5 kW gilt wie im Training als fehlend

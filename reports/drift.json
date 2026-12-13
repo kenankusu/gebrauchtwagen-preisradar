@@ -41,5 +41,18 @@
       "psi": 0.0013,
       "status": "stabil"
     }
-  ]
+  ],
+  "quality": {
+    "rows": 10999,
+    "mae": 3134.91,
+    "mape": 14.95,
+    "medae": 1596.21,
+    "median_error_pct": 0.37,
+    "reference_mape": 14.95,
+    "mape_ratio": 1.0,
+    "max_mape_ratio": 1.5,
+    "max_median_error_pct": 10,
+    "drift": false,
+    "reasons": []
+  }
 }

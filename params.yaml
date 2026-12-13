@@ -125,3 +125,15 @@ drift:
     kontrolle: {}
     elektro: {fuel_type: Elektro}
     autoscout24: {source_portal: autoscout24}
+  max_mape_ratio: 1.5      # Residual-Drift: Alarm, wenn MAPE aktuell > 1,5 x Test-MAPE
+  max_median_error_pct: 10 # ... oder wenn das Modell im Mittel mehr als 10 % danebenliegt (Bruttoertrag rund 12 %)
+  external:                # Plan-B-Datensatz aus dem Antrag (AutoScout24 Car Listings, Snapshot 08.11.2025, MIT)
+    path: data/raw/autoscout24_dataset_20251108.csv    # liegt nicht im Repo, von Hand ablegen
+    country: DE
+    usecols: [price, make, model, mileage_km_raw, registration_date, body_type, power_kw, transmission,
+              fuel_category, is_new, country_code]
+    fuel: {Gasoline: Benzin, Diesel: Diesel, Electric: Elektro, Electric/Gasoline: Hybrid Benzin,
+           Electric/Diesel: Hybrid Diesel, LPG: LPG, CNG: CNG, Others: Sonstige}
+    transmission: {Automatic: Automatik, Manual: Schaltgetriebe, Semi-automatic: Halbautomatik}
+    body: {Off-Road/Pick-up: OffRoad, Sedan: Limousine, Station wagon: EstateCar, Coupe: SportsCar,
+           Convertible: Cabrio, Van: Van, Compact: SmallCar, Other: OtherCar}

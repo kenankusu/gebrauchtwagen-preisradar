@@ -219,9 +219,9 @@ Die Analyse beschreibt Fehlerunterschiede zwischen Fahrzeuggruppen, keine Person
 
 ## Monitoring (Drift-Check)
 
-Das Modell kennt den Markt vom Oktober 2026. Verschieben sich die Eingaben (z. B. mehr Elektroautos), werden die
-Schätzungen unzuverlässiger, ohne dass es auffällt. `src/drift_check.py` vergleicht deshalb je Merkmal die Verteilung
-der aktuellen Daten mit den Trainingsdaten und meldet Drift. Voraussetzung: `uv run dvc repro` ist gelaufen.
+Das Modell kennt den Markt vom Oktober 2026. Verschieben sich die Eingaben oder das Preisniveau, werden die
+Schätzungen unzuverlässiger, ohne dass es auffällt. `src/drift_check.py` prüft deshalb zwei Dinge und meldet Drift.
+Voraussetzung: `uv run dvc repro` ist gelaufen.
 
 ```powershell
 uv run python src/drift_check.py
@@ -232,36 +232,57 @@ uv run python src/drift_check.py --szenario elektro
 ```
 
 ```powershell
-uv run python src/drift_check.py --log logs/requests.jsonl
+uv run python src/drift_check.py --extern --out reports/drift_extern.json
 ```
 
-- **Maß:** PSI (Population Stability Index) je Merkmal, Summe über alle Klassen von `(a - e) * ln(a / e)` mit den
-  Anteilen `e` (Train) und `a` (aktuell). Zahlenmerkmale (`mileage_km`, `first_registration_year`, `power_kw`) werden
-  in 10 Klassen nach den Quantilen der Trainingsdaten eingeteilt, Kategorien (`make`, `fuel_type`, `transmission`,
-  `body_type`) nach Ausprägung; seltene Ausprägungen werden „Sonstige“, fehlende Werte sind eine eigene Klasse.
-- **Schwellwert:** PSI > 0,2 = Drift, 0,1 bis 0,2 = beobachten, darunter stabil (`params.yaml`, Block `drift`).
-  Das ist die übliche Faustregel aus dem Kreditrisiko-Monitoring, kein statistischer Test. Sie passt zu unseren Daten:
-  Die Kontrolle (Train gegen den zurückgehaltenen Testsplit) liegt bei allen Merkmalen bei höchstens 0,002, die
-  Schwelle also rund hundertfach über dem Rauschen.
-- **Ausgabe:** Tabelle im Terminal und `reports/drift.json`. Exit-Code 0 = kein Drift, 1 = Drift, 2 = zu wenig
-  aktuelle Daten für ein Urteil (unter 200 Zeilen).
-- **Aktuelle Daten:** ohne Angabe der Testsplit als Kontrolle; mit `--szenario` ein simulierter Schub aus dem
-  Testsplit; mit `--log` die erfolgreichen `/estimate`-Anfragen, die der Service mitschreibt.
+**1. Eingabe-Drift (PSI).** Je Merkmal wird die Verteilung der aktuellen Daten mit den Trainingsdaten verglichen:
+Summe über alle Klassen von `(a - e) * ln(a / e)` mit den Anteilen `e` (Train) und `a` (aktuell). Zahlenmerkmale
+(`mileage_km`, `first_registration_year`, `power_kw`) in 10 Klassen nach den Quantilen der Trainingsdaten, Kategorien
+(`make`, `fuel_type`, `transmission`, `body_type`) nach Ausprägung; seltene Ausprägungen werden „Sonstige“, fehlende
+Werte sind eine eigene Klasse. **Schwelle:** PSI > 0,2 = Drift, 0,1 bis 0,2 = beobachten (übliche Faustregel aus dem
+Kreditrisiko-Monitoring, kein statistischer Test). Die Kontrolle liegt bei höchstens 0,002, die Schwelle also rund
+hundertfach über dem Rauschen.
 
-| Vergleich gegen Train | Zeilen | Ergebnis | Auffällige Merkmale (PSI) |
-|-----------------------|-------:|----------|---------------------------|
-| `kontrolle` (Testsplit) | 10 999 | kein Drift | alle höchstens 0,002 |
-| `elektro` (nur Elektroautos) | 588 | Drift bei 7 von 7 | `fuel_type` 10,43, `body_type` 3,54, `make` 1,65 |
-| `autoscout24` (nur ein Portal) | 3 936 | Drift bei 3 von 7 | `body_type` 5,29, `make` 1,09, `fuel_type` 0,46 |
+**2. Residual-Drift (Preisfehler).** Liegt zu den aktuellen Daten ein Preis vor, wird das Modell angewendet und der
+Fehler mit dem Testfehler verglichen. Im Betrieb ist das bei jeder Anfrage mit `asking_price_eur` der Fall: Der Nutzer
+gibt den Inseratspreis ein, das Label liegt also sofort vor und wird mitgeloggt (`--log logs/requests.jsonl`).
+**Schwellen:** Alarm, wenn der MAPE über dem 1,5-Fachen des Test-MAPE liegt oder wenn das Modell im Mittel
+(Median der prozentualen Abweichung) mehr als 10 % danebenliegt.
+- 10 %: Bei rund 12 % Bruttoertrag je Gebrauchtwagen ist eine Schätzung, die systematisch 10 % danebenliegt, für
+  einen Händler nicht mehr brauchbar. Im Test liegt die mittlere Abweichung bei +0,4 %.
+- Faktor 1,5 statt knapp über 1: Geprüft werden eher auffällige Inserate (Selektions-Bias), deren Angebotspreis
+  stärker vom Marktpreis abweicht als im Testsplit. Die Streuung der Anfragen ist deshalb auch ohne Drift höher.
+  Der Median reagiert auf einzelne Ausreißer-Inserate kaum. Kalibrierung und Test unterscheiden sich nur um
+  den Faktor 1,04 (14,39 % zu 14,95 %).
 
-Das Szenario `autoscout24` zeigt einen Datenfehler statt einer Marktverschiebung: Dort fehlt `body_type` vollständig.
+**Ausgabe:** Tabelle im Terminal und JSON (`reports/drift.json`, mit `--out` anderer Pfad). Exit-Code 0 = kein Drift,
+1 = Drift (Eingaben oder Preise), 2 = zu wenig aktuelle Daten für ein Urteil (unter 200 Zeilen).
+
+| Vergleich gegen Train | Zeilen | Eingaben (PSI) | Preise |
+|-----------------------|-------:|----------------|--------|
+| `kontrolle` (Testsplit) | 10 999 | kein Drift, höchstens 0,002 | MAPE 14,9 %, Abweichung +0,4 %: kein Drift |
+| `elektro` (simuliert: nur Elektroautos) | 588 | Drift bei 7 von 7 (`fuel_type` 10,43) | MAPE 12,2 %, Abweichung −0,8 %: kein Drift |
+| `autoscout24` (simuliert: nur ein Portal) | 3 936 | Drift bei 3 von 7 (`body_type` 5,29) | MAPE 13,5 %, Abweichung 0,0 %: kein Drift |
+| `--extern` (echt: Plan-B-Datensatz, 08.11.2025) | 44 701 | Drift bei 7 von 7 (`make` 5,08) | MAPE 18,3 %, Abweichung +13,1 %: **Residual-Drift** |
+
+**Echter Drift-Test (`--extern`).** Der Plan-B-Datensatz aus dem Antrag („AutoScout24 Car Listings“, Celik, MIT,
+Snapshot 08.11.2025, 45 611 deutsche Inserate) stammt aus einer anderen Marktphase, rund ein Jahr vor unseren
+Trainingsdaten. Er liegt nicht im Repo (548 MB); nach `data/raw/autoscout24_dataset_20251108.csv` legen, das Ergebnis
+unseres Laufs steht in `reports/drift_extern.json`. Nach unseren Filtern (DE, keine Neuwagen, Preis, Baujahr, km)
+bleiben 44 701 Zeilen. Das Modell schätzt dort im Mittel 13,1 % zu niedrig, der MAPE steigt von 14,9 % auf 18,3 %
+(MAE 9 563 € bei einem deutlich teureren Fahrzeugmix). Der Bias-Alarm löst aus, der MAPE-Alarm nicht (Faktor 1,22).
+Die Ursachen lassen sich mit diesem Vergleich nicht trennen: anderes Preisniveau, die Fahrzeuge waren beim Inserat
+ein Jahr jünger als das Modell annimmt (`reference_year` 2026), anderer Markenmix (vor allem Premium), und die
+englischen Ausstattungsnamen passen nicht zu unseren (Ausstattung gilt als nicht angegeben).
+
+Die simulierten Szenarien zeigen dagegen nur Eingabe-Drift: Bei `elektro` verschieben sich alle Merkmale, der
+Preisfehler bleibt aber unauffällig. Eingabe-Drift ist ein Frühwarnsignal, kein Beweis für schlechtere Preise.
 Die beiden Szenarien überlappen: 98,3 % der Elektroautos im Testsplit stammen von AutoScout24. Der `body_type`-Alarm
-im Szenario `elektro` kommt deshalb vom Portal, nicht vom Antrieb.
+im Szenario `elektro` kommt deshalb vom Portal (dort fehlt `body_type` vollständig), nicht vom Antrieb.
 
-**Grenzen:** Der Check sieht nur die Eingaben. Ob die Preisschätzung wirklich schlechter wird, zeigt erst ein
-Qualitäts-Check mit neuen Inseraten samt Preis; den gibt es noch nicht. Der Zielwert `price_eur` wird nicht geprüft,
-weil er bei Anfragen unbekannt ist. Bei Drift: Ursache prüfen (Markt oder Datenfehler), neue Daten beschaffen und neu
-trainieren. Die Tests liegen in `tests/test_drift.py`.
+**Grenzen:** Der Weg über das Request-Log ist nur mit künstlichen Anfragen getestet. Angebotspreise sind Wunschpreise,
+keine Verkaufspreise. Bei Drift: Ursache prüfen (Markt oder Datenfehler), neuen Snapshot beschaffen und neu trainieren.
+Die Tests liegen in `tests/test_drift.py`.
 
 ## Offene Punkte
 
