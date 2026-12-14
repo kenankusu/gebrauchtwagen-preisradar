@@ -2,9 +2,47 @@
 
 Capstone Projekt WINF23, **Gruppe 2:** Kenan Kusu, Jakob Czolbe, Artur Hein, Dominik Mioska.
 
-**Ziel:** Den Marktpreis deutscher Gebrauchtwagen-Inserate schätzen und die Über- bzw. Unterbewertung melden
-(„Ist dieses Angebot fair?“). Stand: **Checkpoint 1 plus Deployment und Monitoring** (versionierte Daten, reproduzierbare Pipeline,
-Baseline, ML-Modelle, Experimente in MLflow, Deduplizierung vor dem Split, FastAPI-Service und Drift-Check).
+**Problem:** Wer einen Gebrauchtwagen kauft oder als kleiner Händler ankauft, kann schwer einschätzen, ob ein
+Inseratspreis fair ist; Vergleichsrecherche kostet Zeit und bleibt subjektiv. Der Preisradar schätzt aus den
+Fahrzeugmerkmalen eines deutschen Inserats (Marke, Modell, Baujahr, km, Leistung, Ausstattung) den Marktpreis mit
+einem LightGBM-Modell, trainiert auf 51 251 bereinigten Inseraten (Oktober 2026). Heraus kommen ein Schätzpreis mit
+Preisband (10./90.-Quantil) und, wenn ein Angebotspreis angegeben ist, die Einordnung als unterbewertet, im Preisband
+oder überbewertet.
+Ein Drift-Check meldet, wenn sich Eingaben oder Preisfehler gegenüber dem Training verschieben.
+
+Stand: **finale Abgabe** (versionierte Daten, reproduzierbare DVC-Pipeline, Baseline und ML-Modelle, FastAPI-Service,
+Drift-Check, SHAP, Fairness-Analyse, Model Card und EU-AI-Act-Einordnung).
+
+## Start (höchstens 3 Befehle)
+
+Mit Docker (baut Daten und Modell reproduzierbar im Container, erster Build dauert einige Minuten):
+
+```powershell
+docker compose up --build
+```
+
+Ohne Docker (Voraussetzung: [uv](https://docs.astral.sh/uv/); `uv run` legt die Umgebung aus `uv.lock` selbst an):
+
+```powershell
+uv run python src/download.py
+uv run dvc repro
+uv run uvicorn app:app --app-dir src
+```
+
+Danach: Formular unter http://localhost:8000/, API-Doku unter http://localhost:8000/docs,
+Drift-Check mit `uv run python src/drift_check.py`. Ablauf der Live-Demo: [`docs/DEMO.md`](docs/DEMO.md).
+
+## Ordnerstruktur
+
+| Ordner | Inhalt |
+|--------|--------|
+| `src/` | Pipeline-Stufen (`prepare.py` bis `train_lgbm.py`), Service (`app.py`, `service.py`, `index.html`), `drift_check.py`, `explain.py`, `fairness.py` |
+| `tests/` | pytest-Tests für Pipeline, Service und Drift-Check |
+| `data/` | nur DVC-Zeiger in Git; Rohdaten per `src/download.py`, Zwischenstände erzeugt `dvc repro` |
+| `models/` | trainierte Modelle (DVC-Outputs, nicht in Git) |
+| `reports/` | Metriken, Drift-, SHAP- und Fairness-Ergebnisse der Läufe |
+| `docs/` | Model Card (PDF/DOCX und Build-Skripte), EU-AI-Act-Prüfung, Demo-Ablauf |
+| `notebooks/` | EDA (`00_eda.ipynb`) |
 
 ## Daten und Lizenz
 
@@ -118,7 +156,7 @@ EDA: [`notebooks/00_eda.ipynb`](notebooks/00_eda.ipynb).
 Einschränkung: Die **Rohdatei** (und lokal `data/prepared`) enthält diese Spalten weiterhin. Das lokale DVC-Remote enthält
 die Rohdatei, es darf deshalb nicht öffentlich geteilt werden.
 
-## Ergebnisse (Checkpoint 1)
+## Ergebnisse
 
 Die Werte stammen aus dem DVC-Lauf vom 10.12.2026 nach Einführung der 10./90.-Quantilmodelle.
 
@@ -327,13 +365,13 @@ Die Model Card lässt sich mit `powershell -ExecutionPolicy Bypass -File docs/ex
 
 ## Rollen
 
-Hauptverantwortlich (H) laut Beitragsmatrix:
+Laut Beitragsmatrix: genau eine hauptverantwortliche Person (H) je Bereich, dazu Mitarbeit (M).
 
-| Bereich | H |
-|---------|---|
-| Daten | Kenan Kusu |
-| Modell | Kenan Kusu, Dominik Mioska |
-| Deployment | Dominik Mioska, Kenan Kusu |
-| Monitoring | Artur Hein, Jakob Czolbe |
-| Verantwortung | Jakob Czolbe |
-| Business Case | Artur Hein |
+| Bereich | H | M |
+|---------|---|---|
+| Daten | Kenan Kusu | |
+| Modell | Kenan Kusu | Dominik Mioska |
+| Deployment | Dominik Mioska | Kenan Kusu |
+| Monitoring | Artur Hein | Jakob Czolbe |
+| Verantwortung | Jakob Czolbe | |
+| Business Case | Artur Hein | |
