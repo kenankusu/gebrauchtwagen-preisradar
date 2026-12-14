@@ -53,14 +53,14 @@ def main():
         "[G<Nr>]": "G2",
         "[TT.MM.2026]": "13.12.2026",
         "[Titel]": "Gebrauchtwagen-Preisradar",
-        "[z. B. 1.0, Git-Tag abgabe]": "",
-        "[Name laut Beitragsmatrix]": "Artur Hein, Dominik Mioska, Kenan Kusu, Jakob Czolbe",
+        "[z. B. 1.0, Git-Tag abgabe]": "1.0, Git-Tag abgabe",
+        "[Name laut Beitragsmatrix]": "Jakob Czolbe (H Verantwortung, Model Card). Weitere H laut Beitragsmatrix: Kenan Kusu (Daten, Modell), Dominik Mioska (Deployment), Artur Hein (Monitoring, Business Case)",
         "[Link]": "https://github.com/kenankusu/gebrauchtwagen-preisradar",
         "[z. B. ResNet-18, feinjustiert; Gradient Boosting; MiniLM + logistische Regression]": "Gradient-Boosted Decision Trees (LightGBM, Regression auf log(price_eur)); zusätzlich separate 10%- und 90%-Quantilmodelle.",
         "[z. B. ImageNet-Gewichte, Hugging-Face-Modell-ID, Lizenz]": "Kein Basismodell; trainiert auf Projektmerkmalen aus Gebrauchtwageninseraten.",
         "[z. B. 11,2 M Parameter, 44 MB]": "1.332 Bäume, 41 Features; models/lgbm.joblib: 9.429.337 Bytes (Joblib-Artefakt).",
         "[z. B. RGB-Bild 224 × 224 → Klasse „defekt/i. O.“ mit Score 0–1]": "Fahrzeugmerkmale (Marke/Modell, Jahr, km, kW, Kraftstoff, Getriebe, Karosserie, Ausstattung) → geschätzter Marktpreis in Euro und 10.–90.-Quantil-Preisband.",
-        "[Datum, Git-Tag / DVC-Version]": "Metrikstand 10.12.2026; Code-Commit 5e8bb3c am 13.12.2026; kein Release-Tag.",
+        "[Datum, Git-Tag / DVC-Version]": "Training und Metriken 10.12.2026 (dvc.lock); Version 1.0, Git-Tag abgabe.",
         "[z. B. CPU 4 Kerne, Trainingszeit 12 Min., Latenz 35 ms/Bild]": "Hardware, Trainingsdauer und Inferenzlatenz: nicht gemessen.",
         "[z. B. MIT; Einschränkungen durch Basismodell oder Daten]": "LightGBM unter MIT. Trainingsdaten CC BY-NC-SA 4.0 mit Namensnennung AUTOMARKETAPI.COM und nicht-kommerzieller Nutzung; kommerzielle Nutzung der Datenbasis ist dadurch eingeschränkt.",
         "[Wofür genau wird das Modell eingesetzt? Entscheidungsunterstützung oder automatische Entscheidung?]": "Orientierende Schätzung eines Angebotspreises für ein eingegebenes deutsches Gebrauchtwageninserat; mit menschlicher Prüfung, keine automatische Kauf-, Verkaufs-, Kredit- oder Vertragsentscheidung.",
@@ -91,7 +91,7 @@ def main():
         "[Welche dieser Pflichten erfüllt Ihr Prototyp bereits, welche nicht?]": "UI kennzeichnet Schätzung nun als KI-gestützt. Art. 50(1)-Hinweis vorhanden; Zuständigkeit/AI-literacy-Schulung nicht dokumentiert. Kein synthetischer Inhalt. Vor öffentlichem/kommerziellem Einsatz sind Rollen, Lizenz und Datenschutz rechtlich zu prüfen.",
         "[Wo funktioniert das Modell nicht zuverlässig? z. B. außerhalb des Trainingsbereichs]": "Test MAE 3.134,91 €, MAPE 14,95 %, MedAE 1.596,21 €. 80%-Preisband deckt im Test nur 69,94 % der Zeilen ab (mittlere Breite 8.319,28 €). Premium-, Sport- und seltene Fahrzeuge sowie günstige Inserate sind unsicher; nicht marktrepräsentativer deutscher Snapshot.",
         "[Folgen von Fehlentscheidungen (falsch positiv / falsch negativ) für Betroffene]": "Zu hohe Schätzung kann Käufer zu überhöhtem Angebot verleiten; zu niedrige Schätzung kann Verkäufer benachteiligen. BMW-X3-M-Beispiel zeigt, dass auffälliger Inseratspreis und Fahrzeugmerkmale große Fehlbeträge verursachen können.",
-        "[Welche Größe wird überwacht, mit welchem Schwellwert, was passiert bei Überschreitung? → Verweis auf Repository]": "Demo protokolliert Anfragen/Laufzeit ohne Verkäuferdaten; laufendes Drift- und Genauigkeitsmonitoring ist nicht eingerichtet. Empfohlen: MAE/MAPE, Intervallabdeckung und Eingabeverteilungen regelmäßig prüfen; Alarmgrenzen vor Produktivbetrieb festlegen.",
+        "[Welche Größe wird überwacht, mit welchem Schwellwert, was passiert bei Überschreitung? → Verweis auf Repository]": "Drift-Check src/drift_check.py: PSI je Eingabemerkmal gegen Train, Schwelle 0,2 (ab 0,1 beobachten); Residual-Drift mit Alarm bei MAPE > 1,5 × Test-MAPE oder Median-Abweichung > ±10 % (ab 5 % beobachten). Externer Test mit Plan-B-Datensatz (AutoScout24, 08.11.2025, 44.701 Zeilen): Eingabe-Drift bei 7 von 7 Merkmalen, MAPE 16,1 %, Abweichung +9,6 %, Status „beobachten“. Ergebnisse: reports/drift.json, reports/drift_extern.json. Anfragen werden ohne Verkäuferdaten protokolliert.",
         "[Bedingungen für einen Einsatz, z. B. menschliche Prüfung, Re-Training-Intervall]": "Nur als Orientierung mit unabhängiger Prüfung von Zustand, Ausstattung, Historie und Vergleichsinseraten nutzen. Keine Finanzierungs-/Kreditentscheidung. Vor öffentlichem Einsatz Datensatzlizenz und DSGVO klären, Art.-50-Hinweis beibehalten, repräsentativere Daten und Monitoring ergänzen.",
     }
 
@@ -110,7 +110,7 @@ def main():
             ["Basismodell und Gewichte", "Kein Basismodell; tabellarisches Modell auf Projektmerkmalen"],
             ["Parameterzahl / Modellgröße", "1.332 Bäume / 41 Merkmale; Joblib 9.429.337 Bytes"],
             ["Eingabe → Ausgabe", "Fahrzeugmerkmale → Preisschätzung (€) + 10.–90.-Quantilband"],
-            ["Trainingsdatum, Version", "Metriken 10.12.2026; Commit 5e8bb3c, 13.12.2026"],
+            ["Trainingsdatum, Version", "Training 10.12.2026 (dvc.lock); Version 1.0, Git-Tag abgabe"],
             ["Hardware Training / Inferenz", "Nicht gemessen"],
             ["Lizenz des Modells", "LightGBM MIT; Daten CC BY-NC-SA 4.0, nicht-kommerziell"],
         ],
@@ -131,7 +131,7 @@ def main():
         ],
         6: [
             ["Methode", "SHAP TreeExplainer für LightGBM"],
-            ["Globale Erklärung", "Jahr, kW, km, Modell, Marke; reports/shap_summary.png und shap_importance_bar.png"],
+            ["Globale Erklärung", "Jahr, kW, km, Modell, Marke; Summary-Plot in der Anlage, weitere unter reports/shap_*.png"],
             ["Lokale Erklärung", "BMW X3 M: Inserat 4.990 €, Modell 50.082,08 €; Waterfall reports/shap_x3m_error.png"],
             ["Interpretation", "Beiträge auf Log-Preisskala, nicht kausal/in Euro; X3-M-kW plausibel, Inseratspreis möglicher Fehler"],
         ],
@@ -150,7 +150,7 @@ def main():
         10: [
             ["Bekannte Grenzen", "MAE 3.134,91 €, MAPE 14,95 %; Preisband Testabdeckung 69,94 % statt 80 %; seltene/Premiumautos unsicher"],
             ["Risiken im Einsatz", "Fehlschätzung kann Käufer oder Verkäufer bei Preisverhandlung benachteiligen"],
-            ["Monitoring", "Anfragen/Laufzeit protokolliert; kein Driftmonitoring; MAE/MAPE/Abdeckung und Eingabeverteilung künftig prüfen"],
+            ["Monitoring", "Drift-Check (src/drift_check.py): PSI je Merkmal, Schwelle 0,2; Residual-Drift: Alarm bei MAPE > 1,5 × Test-MAPE oder Abweichung > ±10 %. Externer Test (Plan-B-Datensatz): MAPE 16,1 %, Abweichung +9,6 %, Status „beobachten“ (reports/drift_extern.json)"],
             ["Empfehlungen", "Nur Orientierung, menschliche Prüfung; Lizenz/DSGVO vor öffentlichem Einsatz klären"],
         ],
     }
@@ -201,7 +201,7 @@ def main():
     for paragraph in root.findall(".//w:p", NS):
         text = "".join(node.text or "" for node in paragraph.findall(".//w:t", NS))
         if "[Datensatz, Basismodell, verwendete Bibliotheken und Literatur]" in text:
-            set_paragraph(paragraph, "Quellen: AUTOMARKETAPI.COM, European Used Car Market Dataset (100k Listings), Kaggle, CC BY-NC-SA 4.0; LightGBM (MIT); SHAP TreeExplainer; Regulation (EU) 2024/1689, konsolidierte Fassung 27.07.2026, Art. 4–6, 50, Anhang III. Repo-Dateien: reports/lgbm/metrics.json, reports/fairness/, reports/shap_*.png, README.md.")
+            set_paragraph(paragraph, "Quellen: AUTOMARKETAPI.COM, European Used Car Market Dataset (100k Listings), Kaggle, CC BY-NC-SA 4.0; LightGBM (MIT); SHAP TreeExplainer; Regulation (EU) 2024/1689, konsolidierte Fassung 27.07.2026, Art. 4–6, 50, Anhang III. Repo-Dateien: reports/lgbm/metrics.json, reports/fairness/, reports/shap_*.png, README.md. Ausführliche EU-AI-Act-Prüfung: docs/EU_AI_Act.md im Repository.")
 
     files["word/document.xml"] = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     with zipfile.ZipFile(OUTPUT, "w", zipfile.ZIP_DEFLATED) as target:

@@ -8,7 +8,6 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 DOCX = ROOT / "docs" / "ModelCard.docx"
 OUTPUT = ROOT / "docs" / "ModelCard.html"
-AI_ACT = ROOT / "docs" / "EU_AI_Act.md"
 NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 
 
@@ -58,44 +57,12 @@ def document_blocks():
     return "\n".join(blocks)
 
 
-def ai_act_blocks():
-    blocks = ["<div class='page-break'></div>", "<h1>EU AI Act: Detailprüfung</h1>"]
-    for line in AI_ACT.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("# EU AI Act"):
-            continue
-        if line.startswith("## "):
-            blocks.append(f"<h2>{html_text(line[3:])}</h2>")
-        elif line.startswith("|---") or line.startswith("| :"):
-            continue
-        elif line.startswith("|"):
-            cells = [cell.strip() for cell in line.strip("|").split("|")]
-            if cells and cells[0] == "Prüfschritt":
-                blocks.append("<table><tr>" + "".join(f"<th>{html_text(cell)}</th>" for cell in cells) + "</tr>")
-            elif cells and cells[0] == "|":
-                continue
-            else:
-                blocks.append("<tr>" + "".join(f"<td>{html_text(cell)}</td>" for cell in cells) + "</tr>")
-        else:
-            if line.startswith("- "):
-                blocks.append(f"<p class='source'>• {html_text(line[2:])}</p>")
-            else:
-                blocks.append(f"<p>{html_text(line.replace('**', ''))}</p>")
-    if any(block.startswith("<table>") for block in blocks):
-        blocks.append("</table>")
-    return "\n".join(blocks)
-
-
 def main():
     body = document_blocks()
     body += """
-<div class="page-break"></div>
-<h1>Anlage: SHAP-Abbildungen</h1>
-<figure><img src="../reports/shap_summary.png"><figcaption>Globale SHAP summary: Merkmalsbeitraege im Testsample.</figcaption></figure>
-<figure><img src="../reports/shap_importance_bar.png"><figcaption>Mittlere absolute SHAP-Beitraege auf der Log-Preisskala.</figcaption></figure>
-<figure><img src="../reports/shap_x3m_error.png"><figcaption>BMW X3 M: Inserat 4.990 EUR, Modell 50.082,08 EUR, Testzeile 139.</figcaption></figure>
+<h2>Anlage: Globale SHAP-Erklärung</h2>
+<figure><img src="../reports/shap_summary.png"><figcaption>SHAP Summary (TreeExplainer, 2.000 Testzeilen): Merkmalsbeiträge auf der Log-Preisskala. Weitere Abbildungen (Bar-Plot, Einzelfälle, BMW X3 M) unter reports/shap_*.png.</figcaption></figure>
 """
-    body += ai_act_blocks()
     page = f"""<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><title>Model Card – Gebrauchtwagen-Preisradar</title>
 <style>
@@ -109,7 +76,7 @@ tr {{ page-break-inside: avoid; }}
 td, th {{ border: 1px solid #aebbd0; padding: 4pt; vertical-align: top; }}
 th {{ background: #e8eff8; text-align: left; }}
 figure {{ margin: 10pt 0 18pt; page-break-inside: avoid; }}
-figure img {{ display: block; max-width: 100%; max-height: 225mm; margin: auto; object-fit: contain; }}
+figure img {{ display: block; max-width: 100%; max-height: 150mm; margin: auto; object-fit: contain; }}
 figcaption {{ color: #536176; font-size: 9pt; margin-top: 5pt; }}
 .page-break {{ page-break-before: always; }}
 .source {{ font-size: 9pt; }}
