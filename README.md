@@ -372,6 +372,6 @@ Laut Beitragsmatrix: genau eine hauptverantwortliche Person (H) je Bereich, dazu
 | Daten | Kenan Kusu | |
 | Modell | Kenan Kusu | Dominik Mioska |
 | Deployment | Dominik Mioska | Kenan Kusu |
-| Monitoring | Artur Hein | Jakob Czolbe |
+| Monitoring | Artur Hein | |
 | Verantwortung | Jakob Czolbe | |
 | Business Case | Artur Hein | |
