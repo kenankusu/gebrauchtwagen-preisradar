@@ -153,6 +153,13 @@ def test_homepage_serves_the_static_estimation_form(client):
     assert 'fetch("/estimate"' in response.text
 
 
+def test_optional_selects_are_submitted_with_form_data(client):
+    html = client.get("/").text
+
+    for field in ("fuel_type", "transmission", "body_type"):
+        assert f'<select id="{field}" name="{field}">' in html
+
+
 def test_requests_are_logged_with_inputs_and_status(client, tmp_path):
     response = client.post("/estimate", json=valid_request())
     invalid = client.post(

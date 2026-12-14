@@ -32,9 +32,9 @@
       <label>Erstzulassungsjahr<input name="first_registration_year" type="number" min="1996" max="2026" value="2018" required></label>
       <label>Kilometerstand<input name="mileage_km" type="number" min="0" max="500000" value="80000" required></label>
       <label>Leistung (kW), optional<input name="power_kw" type="number" min="10" step="any"></label>
-      <label>Kraftstoff<select id="fuel_type"><option value="">Keine Angabe</option></select></label>
-      <label>Getriebe<select id="transmission"><option value="">Keine Angabe</option></select></label>
-      <label>Karosserie<select id="body_type"><option value="">Keine Angabe</option></select></label>
+      <label>Kraftstoff<select id="fuel_type" name="fuel_type"><option value="">Keine Angabe</option></select></label>
+      <label>Getriebe<select id="transmission" name="transmission"><option value="">Keine Angabe</option></select></label>
+      <label>Karosserie<select id="body_type" name="body_type"><option value="">Keine Angabe</option></select></label>
       <label>Angebotspreis (€), optional<input name="asking_price_eur" type="number" min="500" max="200000" step="any"></label>
       <fieldset><legend>Ausstattung (Top-Merkmale)</legend><div id="equipment"></div></fieldset>
       <button type="submit">Preis schätzen</button>
